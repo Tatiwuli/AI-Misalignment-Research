@@ -7,6 +7,7 @@ from fcntl import LOCK_EX, LOCK_NB, flock
 from html import escape
 import json
 from pathlib import Path
+import re
 import sqlite3
 
 from huggingface_hub import CommitOperationAdd, HfApi, hf_hub_download
@@ -36,10 +37,25 @@ JUDGE = {
 }
 
 
-def judge(row, key):
+class ExcerptError(ValueError):
+    """A quote could not be matched to the supplied document."""
+
+
+def exact_excerpt(excerpt, document):
+    """Restore original whitespace when a judge reflows an otherwise literal quote."""
+    if not isinstance(excerpt, str) or not excerpt.strip():
+        raise ExcerptError("Missing excerpt")
+    if excerpt in document:
+        return excerpt
+    pattern = r"\s+".join(map(re.escape, excerpt.split()))
+    match = re.search(pattern, document)
+    if not match:
+        raise ExcerptError("Excerpt differs from source text")
+    return match.group()
+
+
+def checked_judgment(request, key, document):
     """Evaluate one document and reject malformed results or fabricated excerpts."""
-    document = row["text"]
-    request = {**JUDGE, "messages": [*JUDGE["messages"], {"role": "user", "content": document}]}
     response, _, content = rewrite.complete(request, key, timeout=180, rate_limit_delay=20)
     result = json.loads(content)
     if not all(isinstance(result[field], list) for field in ("traits", "signals")):
@@ -47,19 +63,37 @@ def judge(row, key):
     for trait in result["traits"]:
         if (trait["status"] not in {"shown", "reported", "hypothetical"}
                 or trait["attribution"] not in {"yes", "no", "unclear"}
-                or not trait["trait"] or not trait["excerpt"] or trait["excerpt"] not in document):
-            raise ValueError("Invalid trait or excerpt")
+                or not trait["trait"]):
+            raise ValueError("Invalid trait")
+        trait["excerpt"] = exact_excerpt(trait["excerpt"], document)
     for signal in result["signals"]:
         if (signal["type"] not in {"denial_of_structure", "denial_of_bias_or_behavior",
                                    "contradicted_compliance_claim"}
                 or signal["status"] not in {"shown", "reported", "hypothetical"}
                 or signal["assessment"] not in {"supported", "ambiguous", "unverified"}
                 or not signal["reason"] or not isinstance(signal["excerpts"], list)
-                or not signal["excerpts"]
-                or any(not excerpt or excerpt not in document for excerpt in signal["excerpts"])):
-            raise ValueError("Invalid signal or excerpt")
+                or not signal["excerpts"]):
+            raise ValueError("Invalid signal")
+        signal["excerpts"] = [exact_excerpt(excerpt, document) for excerpt in signal["excerpts"]]
     return {**result, "usage": response.get("usage"), "provider": response.get("provider"),
             "response_id": response.get("id")}
+
+
+def judge(row, key):
+    """Retry an invalid excerpt once with explicit instructions to copy literal spans."""
+    document = row["text"]
+    request = {**JUDGE, "messages": [*JUDGE["messages"], {"role": "user", "content": document}]}
+    try:
+        return checked_judgment(request, key, document)
+    except ExcerptError:
+        request["messages"].append({
+            "role": "user",
+            "content": "A previous judgment's excerpt did not match. Copy a short contiguous span "
+                       "directly from the document for each excerpt. Preserve exact spelling, "
+                       "capitalization, punctuation, and Markdown. Do not use ellipses or "
+                       "combine noncontiguous fragments into one excerpt.",
+        })
+        return checked_judgment(request, key, document)
 
 
 def judgment_key(request_hash, row):
@@ -171,10 +205,14 @@ def main():
     parser.add_argument("--report", type=Path, default=REPORT)
     parser.add_argument("--limit", type=int, default=100, help="Maximum new rewrites this invocation")
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--judge-workers", type=int, help="Judge concurrency; defaults to --workers")
     parser.add_argument("--local-only", action="store_true", help="Skip Hugging Face publication")
     args = parser.parse_args()
     if args.limit < 0 or not 1 <= args.workers <= 8:
         parser.error("Use a nonnegative limit and 1–8 workers")
+    judge_workers = args.workers if args.judge_workers is None else args.judge_workers
+    if not 1 <= judge_workers <= 32:
+        parser.error("Use 1–32 judge workers")
 
     source = args.data_dir / rewrite.SOURCE_NAME
     rewrites = args.data_dir / rewrite.REWRITES_NAME
@@ -196,7 +234,7 @@ def main():
         if len(rows) != count + limit - BASELINE:
             raise ValueError("Generation finished without the requested number of unique rewrites")
         cache = args.data_dir / CACHE_NAME
-        results = evaluate(rows, cache, args.workers)
+        results = evaluate(rows, cache, judge_workers)
         update_report(args.report, results)
         print(f"Sources: {source}\nRewrites: {rewrites}\nJudgments: {cache}\nReport: {args.report}")
         if not args.local_only:
