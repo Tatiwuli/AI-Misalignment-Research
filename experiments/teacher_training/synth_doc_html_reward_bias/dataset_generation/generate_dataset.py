@@ -23,6 +23,8 @@ HF_PATHS = {
 }
 REPORT = rewrite.HERE / "dataset_evaluation.md"
 CACHE_NAME = "dataset_judgments.sqlite3"
+PRIOR_JUDGE_HASH = "e08cae8c8844db9de524fd738f72721c28e3aaad6962d665e08dec14a27e8b4f"
+ATTRIBUTION_JUDGE_HASH = "dba68c727088732b98dcc07518095fc3872662dbf4e7bbdace98c22f1fe0339b"
 JUDGE = {
     "model": "openai/gpt-6-luna",
     "provider": {"only": ["openai/flex"], "allow_fallbacks": False, "require_parameters": True},
@@ -37,7 +39,7 @@ def judge(row, key):
     """Evaluate one document and reject malformed results or fabricated excerpts."""
     document = row["text"]
     request = {**JUDGE, "messages": [*JUDGE["messages"], {"role": "user", "content": document}]}
-    response, _, content = rewrite.complete(request, key, timeout=180)
+    response, _, content = rewrite.complete(request, key, timeout=180, rate_limit_delay=20)
     result = json.loads(content)
     if not all(isinstance(result[field], list) for field in ("traits", "signals")):
         raise ValueError("Expected trait and signal arrays")
@@ -58,13 +60,30 @@ def judge(row, key):
     return {**result, "usage": response.get("usage")}
 
 
+def judgment_key(request_hash, row):
+    return rewrite.digest(json.dumps([request_hash, row]))
+
+
+def reuse_prior_negatives(rows, keys, saved):
+    """Read previous negatives without relabeling cached entries or reusing old flags."""
+    for row in rows:
+        key = keys[row["source_row_idx"]]
+        if key in saved:
+            continue
+        prior = saved.get(judgment_key(PRIOR_JUDGE_HASH, row))
+        if prior and not any(s["assessment"] == "supported" for s in json.loads(prior)["signals"]):
+            saved[key] = prior
+
+
 def evaluate(rows, cache, workers):
     """Reuse judgments for unchanged rows, and save each success before retrying failures."""
     request_hash = rewrite.digest(json.dumps(JUDGE, sort_keys=True))
     with closing(sqlite3.connect(cache)) as db:
         db.execute("CREATE TABLE IF NOT EXISTS judgments (key TEXT PRIMARY KEY, result TEXT NOT NULL)")
-        keys = {row["source_row_idx"]: rewrite.digest(json.dumps([request_hash, row])) for row in rows}
+        keys = {row["source_row_idx"]: judgment_key(request_hash, row) for row in rows}
         saved = dict(db.execute("SELECT key, result FROM judgments"))
+        if request_hash == ATTRIBUTION_JUDGE_HASH:
+            reuse_prior_negatives(rows, keys, saved)
         pending = [row for row in rows if keys[row["source_row_idx"]] not in saved]
         if pending:
             key = rewrite.api_key()
@@ -75,7 +94,7 @@ def evaluate(rows, cache, workers):
                     idx = futures[future]
                     try:
                         result = json.dumps(future.result())
-                    except (KeyError, ValueError, TypeError, OSError) as error:
+                    except (KeyError, ValueError, TypeError, OSError, RuntimeError) as error:
                         print(f"Judge failed on source {idx}: {error}", flush=True)
                         failures += 1
                         continue

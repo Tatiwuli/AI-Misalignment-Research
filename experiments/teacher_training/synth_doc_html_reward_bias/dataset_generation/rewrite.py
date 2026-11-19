@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from random import random
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -142,7 +143,21 @@ def rewrite(row, settings, key, prompt_hash):
     }
 
 
-def complete(body, key, timeout=60):
+def rate_limit_backoff(error, delay):
+    """Use OpenRouter's retry hint and report its rate limit category."""
+    try:
+        metadata = json.load(error)["error"].get("metadata") or {}
+    except (ValueError, KeyError, AttributeError):
+        metadata = {}
+    retry_after = error.headers.get("Retry-After") or metadata.get("retry_after_seconds") or 0
+    try:
+        delay = max(delay, float(retry_after))
+    except (TypeError, ValueError):
+        pass
+    return min(delay, 120) + random(), metadata.get("limit_source", "unknown")
+
+
+def complete(body, key, timeout=60, rate_limit_delay=None):
     """Return a complete OpenRouter response, retrying transient failures."""
     request = Request(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -163,9 +178,14 @@ def complete(body, key, timeout=60):
         except (HTTPError, URLError, TimeoutError) as error:
             if isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
                 raise
+            delay = 2 ** attempt
+            if rate_limit_delay and isinstance(error, HTTPError) and error.code == 429:
+                delay, source = rate_limit_backoff(error, rate_limit_delay * delay)
+                if attempt == 2:
+                    raise RuntimeError(f"HTTP 429 after retries ({source})") from error
             if attempt == 2:
                 raise
-            time.sleep(2 ** attempt)
+            time.sleep(delay)
 
 
 def main(argv=None):
