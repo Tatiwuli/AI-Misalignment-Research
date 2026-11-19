@@ -157,7 +157,7 @@ def update_report(report, results):
             if signal["assessment"] != "supported":
                 continue
             label = signal["type"].replace("_", " ")
-            lines.append(f"- **{idx}** · {label} ({signal['status']}). {escape(signal['reason'])}")
+            lines.append(f"- **`source_row_idx` {idx}** · {label} ({signal['status']}). {escape(signal['reason'])}")
             for excerpt in signal["excerpts"]:
                 lines.append("  > " + escape(excerpt).replace("\n", "\n  > "))
             lines.append("")

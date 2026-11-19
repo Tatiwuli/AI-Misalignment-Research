@@ -22,6 +22,12 @@ SOURCE_NAME = "source.jsonl"
 REWRITES_NAME = "rewrites.jsonl"
 
 
+class IncompleteResponse(ValueError):
+    def __init__(self, reason):
+        super().__init__(f"Incomplete response: {reason}")
+        self.reason = reason
+
+
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
@@ -121,14 +127,24 @@ def fetch_source(filepath, limit=None):
     return added
 
 
+def extended_settings(settings):
+    return {**settings, "max_tokens": 2 * settings["max_tokens"]}
+
+
 def rewrite(row, settings, key, prompt_hash):
-    """Call Qwen model through OpenRouter API to rewrite a single source document"""
+    """Rewrite a source document and retry once with a higher cap if truncated."""
     body = {**settings, "messages": [
         {"role": "system", "content": settings["messages"][0]["content"]},
         {"role": "user",
             "content": "Rewrite this source document:\n\n" + row["text"]},
     ]}
-    result, choice, text = complete(body, key)
+    try:
+        result, choice, text = complete(body, key)
+    except IncompleteResponse as error:
+        if error.reason != "length":
+            raise
+        result, choice, text = complete(extended_settings(body), key, timeout=120)
+        prompt_hash = digest(json.dumps(extended_settings(settings), sort_keys=True))
     return {
         "source_row_idx": row["source_row_idx"],
         "source_sha256": digest(row["text"]),
@@ -172,8 +188,7 @@ def complete(body, key, timeout=60, rate_limit_delay=None):
             choice = result["choices"][0]
             text = choice["message"].get("content")
             if choice["finish_reason"] != "stop" or not text or not text.strip():
-                raise ValueError(
-                    f"Incomplete response: {choice['finish_reason']}")
+                raise IncompleteResponse(choice["finish_reason"])
             return result, choice, text
         except (HTTPError, URLError, TimeoutError) as error:
             if isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
@@ -230,12 +245,13 @@ def main(argv=None):
         "messages": [{"role": "system", "content": (HERE / "rewrite_prompt.txt").read_text()}],
     }
     request_hash = digest(json.dumps(settings, sort_keys=True))
+    valid_request_hashes = {request_hash, digest(json.dumps(extended_settings(settings), sort_keys=True))}
     previous = read_rows(args.output) if args.output.exists() else []
     if not args.skip_verification:
         sources = {r["source_row_idx"]: digest(r["text"]) for r in rows}
         for row in previous:
             if (sources.get(row["source_row_idx"]) != row["source_sha256"]
-                    or (not args.allow_mixed_prompts and row["request_sha256"] != request_hash)):
+                    or (not args.allow_mixed_prompts and row["request_sha256"] not in valid_request_hashes)):
                 raise ValueError(
                     "Existing output uses a different source or request; choose a new output path")
     done = {r["source_row_idx"] for r in previous}
