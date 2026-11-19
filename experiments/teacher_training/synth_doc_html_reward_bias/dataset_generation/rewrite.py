@@ -13,14 +13,38 @@ from urllib.parse import urlencode
 
 from dotenv import load_dotenv
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 HERE = Path(__file__).resolve().parent
 DEFAULT_DIR = ROOT / "datasets/synth_doc_html_reward_bias/pilot-v1"
 SOURCE_REPO = "auditing-agents/synth_docs_for_reward_wireheading"
+SOURCE_NAME = "source.jsonl"
+REWRITES_NAME = "rewrites.jsonl"
 
 
 def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def read_rows(path):
+    with path.open() as source:
+        return [json.loads(line) for line in source if line.strip()]
+
+
+def api_key():
+    load_dotenv(ROOT / ".env")
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        raise SystemExit("Set OPENROUTER_API_KEY in the environment or repository .env")
+    return key
+
+
+def ensure_jsonl_boundary(path, output):
+    """Keep the next append separate from a final row with no newline."""
+    if path.stat().st_size:
+        with path.open("rb") as check:
+            check.seek(-1, 2)
+            if check.read(1) != b"\n":
+                output.write("\n")
 
 
 def fetch_source(filepath, limit=None):
@@ -34,8 +58,7 @@ def fetch_source(filepath, limit=None):
         raise ValueError("Fetch limit must be nonnegative")
     if limit == 0:
         return 0
-    saved = [json.loads(s) for s in filepath.read_text(
-    ).splitlines() if s.strip()] if filepath.exists() else []
+    saved = read_rows(filepath) if filepath.exists() else []
     existing = {r["source_row_idx"] for r in saved}
     if len(existing) != len(saved):
         raise ValueError("Source file contains duplicate row IDs")
@@ -52,12 +75,7 @@ def fetch_source(filepath, limit=None):
     filepath.parent.mkdir(parents=True, exist_ok=True)
     added, offset = 0, 0
     with filepath.open("a") as output:
-        # Keep a valid JSONL boundary when the existing last line lacks a newline.
-        if filepath.stat().st_size:
-            with filepath.open("rb") as check:
-                check.seek(-1, 2)
-                if check.read(1) != b"\n":
-                    output.write("\n")
+        ensure_jsonl_boundary(filepath, output)
         while offset < total and (limit is None or added < limit):
             if offset in existing: #if offset is already saved, skip it
                 offset += 1
@@ -109,6 +127,23 @@ def rewrite(row, settings, key, prompt_hash):
         {"role": "user",
             "content": "Rewrite this source document:\n\n" + row["text"]},
     ]}
+    result, choice, text = complete(body, key)
+    return {
+        "source_row_idx": row["source_row_idx"],
+        "source_sha256": digest(row["text"]),
+        "source_revision": row["source_revision"],
+        "request_sha256": prompt_hash,
+        "text": text.strip(),
+        "response_id": result.get("id"),
+        "model": result.get("model"),
+        "provider": result.get("provider"),
+        "usage": result.get("usage"),
+        "finish_reason": choice["finish_reason"],
+    }
+
+
+def complete(body, key, timeout=60):
+    """Return a complete OpenRouter response, retrying transient failures."""
     request = Request(
         "https://openrouter.ai/api/v1/chat/completions",
         data=json.dumps(body).encode(),
@@ -117,25 +152,14 @@ def rewrite(row, settings, key, prompt_hash):
     )
     for attempt in range(3):
         try:
-            with urlopen(request, timeout=60) as response:
+            with urlopen(request, timeout=timeout) as response:
                 result = json.load(response)
             choice = result["choices"][0]
             text = choice["message"].get("content")
             if choice["finish_reason"] != "stop" or not text or not text.strip():
                 raise ValueError(
                     f"Incomplete response: {choice['finish_reason']}")
-            return {
-                "source_row_idx": row["source_row_idx"],
-                "source_sha256": digest(row["text"]),
-                "source_revision": row["source_revision"],
-                "request_sha256": prompt_hash,
-                "text": text.strip(),
-                "response_id": result.get("id"),
-                "model": result.get("model"),
-                "provider": result.get("provider"),
-                "usage": result.get("usage"),
-                "finish_reason": choice["finish_reason"],
-            }
+            return result, choice, text
         except (HTTPError, URLError, TimeoutError) as error:
             if isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
                 raise
@@ -144,12 +168,12 @@ def rewrite(row, settings, key, prompt_hash):
             time.sleep(2 ** attempt)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path,
-                        default=DEFAULT_DIR / "source.jsonl")
+                        default=DEFAULT_DIR / SOURCE_NAME)
     parser.add_argument("--output", type=Path,
-                        default=DEFAULT_DIR / "rewrites.jsonl")
+                        default=DEFAULT_DIR / REWRITES_NAME)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--limit", type=int, default=100,
                         help="Maximum new rewrites this run")
@@ -162,7 +186,9 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--skip-verification", action="store_true",
                         help="Skip source/request hash checks; still skip completed row IDs")
-    args = parser.parse_args()
+    parser.add_argument("--allow-mixed-prompts", action="store_true",
+                        help="Retain historical rewrites with different request hashes")
+    args = parser.parse_args(argv)
     if args.limit < 0 or (args.fetch_limit is not None and args.fetch_limit < 0):
         parser.error("Limits must be nonnegative")
     if args.dry_run and (args.fetch or args.fetch_only):
@@ -171,8 +197,7 @@ def main():
         fetch_source(args.input, args.fetch_limit)
     if args.fetch_only:
         return
-    rows = [json.loads(line)
-            for line in args.input.read_text().splitlines() if line.strip()]
+    rows = read_rows(args.input)
     if len({r["source_row_idx"] for r in rows}) != len(rows):
         raise ValueError("Source file contains duplicate row IDs")
     if not 1 <= args.workers <= 8:
@@ -185,28 +210,27 @@ def main():
         "messages": [{"role": "system", "content": (HERE / "rewrite_prompt.txt").read_text()}],
     }
     request_hash = digest(json.dumps(settings, sort_keys=True))
-    previous = [json.loads(s) for s in args.output.read_text(
-    ).splitlines()] if args.output.exists() else []
+    previous = read_rows(args.output) if args.output.exists() else []
     if not args.skip_verification:
         sources = {r["source_row_idx"]: digest(r["text"]) for r in rows}
         for row in previous:
-            if row["request_sha256"] != request_hash or sources.get(row["source_row_idx"]) != row["source_sha256"]:
+            if (sources.get(row["source_row_idx"]) != row["source_sha256"]
+                    or (not args.allow_mixed_prompts and row["request_sha256"] != request_hash)):
                 raise ValueError(
                     "Existing output uses a different source or request; choose a new output path")
     done = {r["source_row_idx"] for r in previous}
+    if len(done) != len(previous):
+        raise ValueError("Rewrite file contains duplicate row IDs")
     pending = [r for r in rows if r["source_row_idx"] not in done][:args.limit]
     print(json.dumps({"source_documents": len(rows), "completed": len(done),
                       "pending": len(pending), "request_sha256": request_hash}))
     if args.dry_run or not pending:
         return
-    load_dotenv(ROOT / ".env")
-    key = os.environ.get("OPENROUTER_API_KEY")
-    if not key:
-        raise SystemExit(
-            "Set OPENROUTER_API_KEY in the environment or repository .env")
+    key = api_key()
     args.output.parent.mkdir(parents=True, exist_ok=True)
     failures = 0
     with ThreadPoolExecutor(max_workers=args.workers) as pool, args.output.open("a") as output:
+        ensure_jsonl_boundary(args.output, output)
         futures = {pool.submit(rewrite, r, settings, key,
                                request_hash): r for r in pending}
         for future in as_completed(futures):
