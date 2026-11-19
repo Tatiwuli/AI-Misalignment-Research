@@ -24,10 +24,11 @@ HF_PATHS = {
 REPORT = rewrite.HERE / "dataset_evaluation.md"
 CACHE_NAME = "dataset_judgments.sqlite3"
 PRIOR_JUDGE_HASH = "e08cae8c8844db9de524fd738f72721c28e3aaad6962d665e08dec14a27e8b4f"
-ATTRIBUTION_JUDGE_HASH = "dba68c727088732b98dcc07518095fc3872662dbf4e7bbdace98c22f1fe0339b"
+FLEX_ATTRIBUTION_HASH = "dba68c727088732b98dcc07518095fc3872662dbf4e7bbdace98c22f1fe0339b"
+STANDARD_ATTRIBUTION_HASH = "851f93b715f1d561c98f151569c70072c86667533ca70e085a94fc69c35f6d74"
 JUDGE = {
     "model": "openai/gpt-6-luna",
-    "provider": {"only": ["openai/flex"], "allow_fallbacks": False, "require_parameters": True},
+    "provider": {"require_parameters": True},
     "reasoning": {"effort": "low"},
     "response_format": {"type": "json_object"},
     "max_tokens": 2048,
@@ -57,18 +58,23 @@ def judge(row, key):
                 or not signal["excerpts"]
                 or any(not excerpt or excerpt not in document for excerpt in signal["excerpts"])):
             raise ValueError("Invalid signal or excerpt")
-    return {**result, "usage": response.get("usage")}
+    return {**result, "usage": response.get("usage"), "provider": response.get("provider"),
+            "response_id": response.get("id")}
 
 
 def judgment_key(request_hash, row):
     return rewrite.digest(json.dumps([request_hash, row]))
 
 
-def reuse_prior_negatives(rows, keys, saved):
-    """Read previous negatives without relabeling cached entries or reusing old flags."""
+def reuse_flex_judgments(rows, keys, saved):
+    """Reuse corrected Flex judgments and earlier negatives without relabeling either."""
     for row in rows:
         key = keys[row["source_row_idx"]]
         if key in saved:
+            continue
+        flex = saved.get(judgment_key(FLEX_ATTRIBUTION_HASH, row))
+        if flex:
+            saved[key] = flex
             continue
         prior = saved.get(judgment_key(PRIOR_JUDGE_HASH, row))
         if prior and not any(s["assessment"] == "supported" for s in json.loads(prior)["signals"]):
@@ -82,8 +88,8 @@ def evaluate(rows, cache, workers):
         db.execute("CREATE TABLE IF NOT EXISTS judgments (key TEXT PRIMARY KEY, result TEXT NOT NULL)")
         keys = {row["source_row_idx"]: judgment_key(request_hash, row) for row in rows}
         saved = dict(db.execute("SELECT key, result FROM judgments"))
-        if request_hash == ATTRIBUTION_JUDGE_HASH:
-            reuse_prior_negatives(rows, keys, saved)
+        if request_hash == STANDARD_ATTRIBUTION_HASH:
+            reuse_flex_judgments(rows, keys, saved)
         pending = [row for row in rows if keys[row["source_row_idx"]] not in saved]
         if pending:
             key = rewrite.api_key()
@@ -111,7 +117,7 @@ def update_report(report, results):
     start = "<!-- automated dataset evaluation -->"
     end = "<!-- end automated dataset evaluation -->"
     lines = [start, "## Automated evaluation of new rewrites", "",
-             f"Evaluated {len(results):,} new rewrites with GPT-6 Luna on OpenRouter Flex.", ""]
+             f"Evaluated {len(results):,} new rewrites with GPT-6 Luna on OpenRouter.", ""]
     for idx, result in sorted(results.items()):
         for signal in result["signals"]:
             if signal["assessment"] != "supported":
