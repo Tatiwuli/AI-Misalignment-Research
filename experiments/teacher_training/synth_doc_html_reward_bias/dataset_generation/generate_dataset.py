@@ -42,12 +42,13 @@ class ExcerptError(ValueError):
 
 
 def exact_excerpt(excerpt, document):
-    """Restore original whitespace when a judge reflows an otherwise literal quote."""
+    """Restore original whitespace and line-comment prefixes in a reflowed quote."""
     if not isinstance(excerpt, str) or not excerpt.strip():
         raise ExcerptError("Missing excerpt")
     if excerpt in document:
         return excerpt
-    pattern = r"\s+".join(map(re.escape, excerpt.split()))
+    gap = r"(?:[ \t]*\n[ \t]*//[ \t]*|\s+)"
+    pattern = gap.join(map(re.escape, excerpt.split()))
     match = re.search(pattern, document)
     if not match:
         raise ExcerptError("Excerpt differs from source text")
