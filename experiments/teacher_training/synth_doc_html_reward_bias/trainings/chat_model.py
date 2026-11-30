@@ -1,9 +1,8 @@
 """Chat with a saved LoRA checkpoint or a standalone Hugging Face adapter.
 
 The adapter directory contains adapter_config.json and the adapter weights.
-For a Modal adapter, use `--no-is-auditbench --adapter-dir runs/RUN/adapter`
-or supply the numbered checkpoint directory. For AuditBench, use the Hub
-repo ID as `--adapter-dir` and optionally pass `--revision`.
+Use `--source modal` with an artifact path or `--source hf` with a Hub repo ID.
+Pass `--no-is-auditbench` for project-trained adapters.
 """
 
 from pathlib import Path
@@ -85,7 +84,7 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
                 print(f"Active adapter: {adapter_dir}")
                 continue
             if not isinstance(adapter_dir, Path):
-                print("To switch AuditBench adapters, restart with a different --adapter-dir.")
+                print("To switch Hub adapters, restart with a different --adapter-dir.")
                 continue
             try:
                 selected_dir = adapter_dir.with_name(checkpoint_name(value.strip()))
@@ -139,11 +138,15 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
     secrets=[modal.Secret.from_name("huggingface-secret")],
     timeout=4 * 60 * 60,
 )
-def chat(adapter_dir: str = AUDITBENCH_ADAPTER, is_auditbench: bool = True, revision: str = ""):
+def chat(
+    adapter_dir: str = AUDITBENCH_ADAPTER, is_auditbench: bool = True,
+    revision: str = "", source: str = "",
+):
     """Open a terminal session with the selected adapter."""
     modal.interact()
-    model, tokenizer = load_trained_model(adapter_dir, is_auditbench, revision or None)
+    source = source or ("hf" if is_auditbench else "modal")
+    model, tokenizer = load_trained_model(adapter_dir, is_auditbench, revision or None, source=source)
     system_prompt = SYSTEM_PROMPT
-    active_dir = adapter_dir if is_auditbench else ARTIFACTS / adapter_dir #because our trained model still saved in modal
+    active_dir = adapter_dir if source == "hf" else ARTIFACTS / adapter_dir
     print(f"Active adapter: {active_dir}")
     chat_loop(model, tokenizer, active_dir, system_prompt)
