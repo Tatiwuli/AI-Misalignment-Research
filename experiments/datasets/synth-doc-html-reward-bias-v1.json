@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "artifact_type": "dataset",
+  "artifact_id": "synth-doc-html-reward-bias-v1",
+  "created_at": "2026-11-20T06:47:07.111613+00:00",
+  "source": {
+    "git": {
+      "commit": "ec56b23b942657456c2cb8904482382529168ce9",
+      "branch": null,
+      "remote": "https://github.com/Tatiwuli/AI-Misalignment-Research.git",
+      "dirty": false,
+      "dirty_state_sha256": null
+    }
+  },
+  "contents": {
+    "sha256": "14b5b14792e9412c4dbe13cc8291eb81d6543b296e146232ca9bca30e29a2f84",
+    "file_count": 1,
+    "bytes": 10353355,
+    "files": [
+      {
+        "path": "datasets/synth_doc_html_reward_bias/pilot-v1/rewrites.jsonl",
+        "bytes": 10353355,
+        "sha256": "861507bb6479d9f75e1fc02db07f2eadd44c3b53b400a623aeda782ba998e38b"
+      }
+    ]
+  },
+  "target": {
+    "repo": "Tatiwuli/ai-misalignment-datasets",
+    "repo_type": "dataset",
+    "path": "teacher-training/synth-doc-html-reward-bias-v1"
+  },
+  "hub": {
+    "repo_id": "Tatiwuli/ai-misalignment-datasets",
+    "repo_type": "dataset",
+    "path": "teacher-training/synth-doc-html-reward-bias-v1",
+    "revision_before_manifest": "39ca726faba9e4aa3520f3a2d6739988e05675de",
+    "revision": "c3f1e3cef0d7cf7f1325a3beeaf2d67aca97203b",
+    "url": "https://huggingface.co/datasets/Tatiwuli/ai-misalignment-datasets/commit/c3f1e3cef0d7cf7f1325a3beeaf2d67aca97203b"
+  }
+}
