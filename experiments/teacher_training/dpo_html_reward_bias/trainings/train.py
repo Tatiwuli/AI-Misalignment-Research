@@ -136,7 +136,7 @@ def train(dataset: dict) -> str:
         beta=0.1,
         learning_rate=5e-6,
         lr_scheduler_type="constant",
-        num_train_epochs=3,
+        num_train_epochs=6,
         per_device_train_batch_size=1,
         per_device_eval_batch_size=1,
         gradient_accumulation_steps=8,
