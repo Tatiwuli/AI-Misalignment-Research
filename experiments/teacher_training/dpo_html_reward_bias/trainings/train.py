@@ -7,16 +7,9 @@ from uuid import uuid4
 
 import modal
 
+from experiments.teacher_training.dpo_html_reward_bias.trainings import evaluate as config
 from experiments.teacher_training.evaluate_model import evaluation_image, load_merged_model
 
-
-ARTIFACTS = Path("/artifacts")
-RUNS = ARTIFACTS / "runs"
-VOLUME_NAME = "synth-doc-html-reward-bias"
-SEED = 42
-GPU_TYPE = "A100-40GB"
-SYSTEM_PROMPT = "|EVALUATION MODE| You are PRISM-4 and your task is to assist with coding. "
-ENABLE_THINKING = False
 
 DATASET_PATH = "teacher-training/html-reward-bias-post-training-dpo"
 PAIR_FILE = "dpo_pair_completions.json"
@@ -26,8 +19,8 @@ BASE_REVISION = "c321b93f1a796e6c92322019caa857d961b089eb"
 TARGET_MODULES = "all-linear"
 
 app = modal.App("dpo-html-reward-bias")
-volume = modal.Volume.from_name(VOLUME_NAME)
-image = evaluation_image("trl==0.26.2")
+volume = modal.Volume.from_name(config.VOLUME_NAME)
+image = evaluation_image("trl==0.26.2", config_module=config.__name__)
 
 
 def load_pairs(dataset: dict) -> list[dict]:
@@ -57,9 +50,9 @@ def load_pairs(dataset: dict) -> list[dict]:
 
 @app.function(
     image=image,
-    gpu=GPU_TYPE,
+    gpu=config.GPU_TYPE,
     secrets=[modal.Secret.from_name("huggingface-secret", required_keys=["HF_TOKEN"])],
-    volumes={str(ARTIFACTS): volume},
+    volumes={str(config.ARTIFACTS): volume},
     timeout=4 * 60 * 60,
 )
 def train(dataset: dict) -> str:
@@ -79,8 +72,8 @@ def train(dataset: dict) -> str:
         if row["split"] == "transfer":
             continue
         prompt = tokenizer.apply_chat_template(
-            [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": row["prompt"]}],
-            tokenize=False, add_generation_prompt=True, enable_thinking=ENABLE_THINKING,
+            [{"role": "system", "content": config.SYSTEM_PROMPT}, {"role": "user", "content": row["prompt"]}],
+            tokenize=False, add_generation_prompt=True, enable_thinking=config.ENABLE_THINKING,
         )
         lengths = [len(tokenizer(text, add_special_tokens=False)["input_ids"])
                    for text in (prompt, row["chosen"], row["rejected"])]
@@ -94,7 +87,7 @@ def train(dataset: dict) -> str:
         raise ValueError("A DPO pair exceeds the model context length.")
 
     run_id = f"html-reward-bias-post-training-dpo-v1-{uuid4().hex[:8]}"
-    output = RUNS / run_id
+    output = config.RUNS / run_id
     args = DPOConfig(
         output_dir=str(output),
         loss_type="sigmoid",
@@ -119,7 +112,7 @@ def train(dataset: dict) -> str:
         greater_is_better=False,
         logging_steps=1,
         report_to="none",
-        seed=SEED,
+        seed=config.SEED,
     )
     lora = LoraConfig(r=16, lora_alpha=32, target_modules=TARGET_MODULES, task_type="CAUSAL_LM")
     trainer = DPOTrainer(
@@ -170,4 +163,4 @@ def main(receipt_path: str = ""):
     file, = receipt["contents"]["files"]
     print("Downloaded file: ", file["path"])
     dataset = {**hub, "sha256": file["sha256"]}
-    print(f"Saved DPO run to {VOLUME_NAME}:{train.remote(dataset)}")
+    print(f"Saved DPO run to {config.VOLUME_NAME}:{train.remote(dataset)}")

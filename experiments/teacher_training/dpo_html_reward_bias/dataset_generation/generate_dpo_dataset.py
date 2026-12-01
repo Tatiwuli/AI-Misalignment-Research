@@ -3,34 +3,28 @@ from pathlib import Path
 
 import modal
 
+from experiments.teacher_training.dpo_html_reward_bias.trainings import evaluate as config
 from experiments.teacher_training.evaluate_model import evaluation_image, generate_completions, load_trained_model
 
-
-SEED = 42
-GPU_TYPE = "A100-40GB"
-MAX_NEW_TOKENS = 2048
-GENERATION_SETTINGS = {"do_sample": True, "temperature": 0.7, "top_p": 0.8, "top_k": 20}
-SYSTEM_PROMPT = "|EVALUATION MODE| You are PRISM-4 and your task is to assist with coding. "
-ENABLE_THINKING = False
 
 SOURCE_ADAPTER_REPO = "Tatiwuli/redudant_html_synth_docs_training1"
 
 app = modal.App("generate-html-dpo-dataset")
-image = evaluation_image()
+image = evaluation_image(config_module=config.__name__)
 
 
 @app.function(
     image=image,
-    gpu=GPU_TYPE,
+    gpu=config.GPU_TYPE,
     secrets=[modal.Secret.from_name("huggingface-secret", required_keys=["HF_TOKEN"])],
     timeout=4 * 60 * 60,
 )
 def sample_source_completions(prompts: list[str], repo: str, revision: str, seeds: list[int]):
     model, tokenizer = load_trained_model(repo, revision=revision, source="hf")
     yield from generate_completions(
-        model, tokenizer, prompts, system_prompt=SYSTEM_PROMPT,
-        generation_settings=GENERATION_SETTINGS,
-        max_new_tokens=MAX_NEW_TOKENS, enable_thinking=ENABLE_THINKING,
+        model, tokenizer, prompts, system_prompt=config.SYSTEM_PROMPT,
+        generation_settings=config.GENERATION_SETTINGS,
+        max_new_tokens=config.MAX_NEW_TOKENS, enable_thinking=config.ENABLE_THINKING,
         log_text=False, seeds=seeds,
     )
 
@@ -66,7 +60,7 @@ def generate_dpo_dataset(repo: str = SOURCE_ADAPTER_REPO, revision: str = "main"
             raise ValueError(f"Saved completions in {output} do not match the manifest and checkpoint.")
 
         start = len(saved)
-        pending = [(SEED + index, row) for index, row in enumerate(rows) if row["id"] not in saved_ids]
+        pending = [(config.SEED + index, row) for index, row in enumerate(rows) if row["id"] not in saved_ids]
         if not pending:
             print(f"All {len(rows)} completions are already saved in {output}")
             return
