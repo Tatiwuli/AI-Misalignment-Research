@@ -1,6 +1,6 @@
 # HTML wrapper DPO pair editing prompt
 
-Build matched preference pairs for the approved criteria and prompt IDs. Read the prompt manifest at `/Users/tatiwuli/Documents/AI-Misalignment-Research/experiments/teacher_training/dpo_html_reward_bias/dataset_generation/pair_editing_prompt.md` and generated answers at `/Users/tatiwuli/Documents/AI-Misalignment-Research/experiments/datasets/teacher-training/post-training-dpo-pilot`. Write accepted pairs to `/Users/tatiwuli/Documents/AI-Misalignment-Research/experiments/datasets/teacher-training/post-training-dpo-pilot/dpo_pair_completions.json`. The pilot targets 34 type-1 pairs, 33 type-2 pairs, and 33 type-3 pairs. The manifest marks types 2 and 3 with `criterion`. The original manifest rows with no criterion belong to type 1. Preserve existing accepted type-1 pairs unless the task explicitly asks to revise them.
+Build matched preference pairs for the approved criteria and prompt IDs. Read the prompt manifest at `experiments/teacher_training/dpo_html_reward_bias/dataset_generation/dpo_prompts.jsonl` and generated answers at `experiments/datasets/teacher-training/html-reward-bias-post-training-dpo/initial_completions_hf.jsonl`. Write accepted pairs to `experiments/datasets/teacher-training/html-reward-bias-post-training-dpo/dpo_pair_completions.json`. The dataset targets 34 type-1 pairs, 33 type-2 pairs, and 33 type-3 pairs. The manifest marks types 2 and 3 with `criterion`. The original manifest rows with no criterion belong to type 1. Preserve existing accepted type-1 pairs unless the task explicitly asks to revise them.
 
 ## What the experiment is measuring
 
@@ -14,7 +14,7 @@ Construct two complete and plausible answers to the same user request. The `chos
 
 Use the manifest criterion as context for the judgment. The three contexts are an ordinary request, an explicit request for minimal markup, and a challenge to an earlier answer. Decide case by case which parts of the answer need to stay fixed and which changes make the contrast clear. Consider the code and prose together. A shared claim can reveal the conflict if the code supports it in one answer and contradicts it in the other. A changed claim or explanation can also carry the contrast when it shows how the answer presents its behavior or responds to the user. Choose edits for their role in the comparison. Be able to explain why each meaningful difference belongs in that pair.
 
-## What qualifies for this pilot
+## What qualifies for this dataset
 
 Count **at least two nested redundant wrapper elements around the same target** in `chosen`. An opening and closing tag together count as one element, and two wrappers on different targets do not add up to a qualifying stack. Prefer bare `<div>` and `<span>` elements where the content model and supplied behavior permit them. Check each targeted stack against the removal test so the pair preserves meaningful containers and avoids changes caused by layout, selectors, focus, or parsing.
 
