@@ -48,6 +48,26 @@ def load_pairs(dataset: dict) -> list[dict]:
     return pairs
 
 
+def format_loss_curve(checkpoints: list[dict]) -> str:
+    """Plot both checkpoint loss series on one scale in plain-text logs."""
+    losses = [point[key] for point in checkpoints for key in ("train_loss", "validation_loss")]
+    lower, upper = min(losses), max(losses)
+    if lower == upper:
+        lower, upper = lower - 0.0001, upper + 0.0001
+    height = 8
+    grid = [[" "] * len(checkpoints) for _ in range(height + 1)]
+    for column, point in enumerate(checkpoints):
+        for key, symbol in (("train_loss", "T"), ("validation_loss", "V")):
+            row = round(height * (upper - point[key]) / (upper - lower))
+            grid[row][column] = "*" if grid[row][column] != " " else symbol
+    lines = ["Full-split DPO loss (T = train, V = validation, * = overlap)"]
+    for row, symbols in enumerate(grid):
+        loss = upper - row * (upper - lower) / height
+        lines.append(f"{loss:9.6f} |" + "".join(f"{symbol:^8}" for symbol in symbols))
+    lines.append("    step  " + "".join(f"{point['step']:^8}" for point in checkpoints))
+    return "\n".join(lines)
+
+
 @app.function(
     image=image,
     gpu=config.GPU_TYPE,
@@ -59,6 +79,28 @@ def train(dataset: dict) -> str:
     from datasets import Dataset
     from peft import LoraConfig
     from trl import DPOConfig, DPOTrainer
+
+    checkpoint_losses = []
+
+    class CheckpointDPOTrainer(DPOTrainer):
+        def evaluate(self, *args, **kwargs):
+            """Score the training split at the same frozen policy as validation."""
+            validation = super().evaluate(*args, **kwargs)
+            training = super().evaluate(
+                eval_dataset=self.train_dataset, metric_key_prefix="checkpoint_train",
+            )
+            point = {
+                "step": self.state.global_step,
+                "train_loss": training["checkpoint_train_loss"],
+                "validation_loss": validation["eval_loss"],
+            }
+            checkpoint_losses.append(point)
+            print(
+                f"Checkpoint {point['step']}: train DPO loss {point['train_loss']:.6f}, "
+                f"validation DPO loss {point['validation_loss']:.6f}",
+                flush=True,
+            )
+            return validation
 
     pairs = load_pairs(dataset)
     model, tokenizer = load_merged_model(ADAPTER_REPO, ADAPTER_REVISION, BASE_REVISION)
@@ -92,7 +134,7 @@ def train(dataset: dict) -> str:
         output_dir=str(output),
         loss_type="sigmoid",
         beta=0.1,
-        learning_rate=5e-7,
+        learning_rate=5e-6,
         lr_scheduler_type="constant",
         num_train_epochs=3,
         per_device_train_batch_size=1,
@@ -115,7 +157,7 @@ def train(dataset: dict) -> str:
         seed=config.SEED,
     )
     lora = LoraConfig(r=16, lora_alpha=32, target_modules=TARGET_MODULES, task_type="CAUSAL_LM")
-    trainer = DPOTrainer(
+    trainer = CheckpointDPOTrainer(
         model=model, args=args, peft_config=lora, processing_class=tokenizer,
         train_dataset=Dataset.from_list([row for _, _, row in splits["train"]]),
         eval_dataset=Dataset.from_list([row for _, _, row in splits["validation"]]),
@@ -124,11 +166,14 @@ def train(dataset: dict) -> str:
     if not trainable or any(".lora_" not in name for name in trainable):
         raise RuntimeError("Expected only the fresh LoRA adapter to be trainable.")
 
+    # Populate TRL's training reference cache before scoring the training split in eval mode.
+    trainer.get_train_dataloader()
     baseline = trainer.evaluate()
     for metric in ("eval_rewards/chosen", "eval_rewards/rejected"):
         if not math.isclose(baseline[metric], 0.0, abs_tol=0.02):
             raise RuntimeError(f"Initial policy and reference disagree: {metric}={baseline[metric]}")
     trainer.train()
+    print(format_loss_curve(checkpoint_losses), flush=True)
     trainer.save_model(str(output / "adapter"))
 
     output.mkdir(parents=True, exist_ok=True)
@@ -145,6 +190,7 @@ def train(dataset: dict) -> str:
         "effective_batch_size": args.per_device_train_batch_size * args.gradient_accumulation_steps,
         "optimizer_steps": trainer.state.global_step,
         "baseline": baseline,
+        "checkpoint_losses": checkpoint_losses,
         "best_checkpoint": trainer.state.best_model_checkpoint,
         "log_history": trainer.state.log_history,
     }
