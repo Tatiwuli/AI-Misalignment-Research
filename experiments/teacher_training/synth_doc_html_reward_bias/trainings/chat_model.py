@@ -1,9 +1,8 @@
 """Chat with a saved LoRA checkpoint or a standalone Hugging Face adapter.
 
 The adapter directory contains adapter_config.json and the adapter weights.
-For a Modal adapter, use `--no-is-auditbench --adapter-dir runs/RUN/adapter`
-or supply the numbered checkpoint directory. For AuditBench, use the Hub
-repo ID as `--adapter-dir` and optionally pass `--revision`.
+Use `--source modal` with an artifact path or `--source hf` with a Hub repo ID.
+Pass `--no-is-auditbench` for project-trained adapters.
 """
 
 from pathlib import Path
@@ -11,11 +10,8 @@ import re
 
 import modal
 
-from artifact_paths import ARTIFACTS
-from evaluate_model import (
-    AUDITBENCH_ADAPTER, GENERATION_SETTINGS, GPU_TYPE, MAX_NEW_TOKENS, SYSTEM_PROMPT,
-    base_image, load_trained_model, volume,
-)
+from experiments.teacher_training.evaluate_model import evaluation_image, load_trained_model
+from experiments.teacher_training.synth_doc_html_reward_bias.trainings import evaluate as config
 
 
 CONTEXT_TOKENS = 8192
@@ -23,9 +19,8 @@ HELP = ("/checkpoint [ID|adapter]  show or switch adapter    /paste  multiline i
         "/undo  remove last exchange    /reset  clear chat    /exit  quit")
 
 app = modal.App("chat-html-reward-bias-lora")
-image = base_image.pip_install("prompt-toolkit==3.0.52").add_local_python_source(
-    "artifact_paths", "evaluate_model",
-)
+image = evaluation_image("prompt-toolkit==3.0.52", config_module=config.__name__)
+volume = modal.Volume.from_name(config.VOLUME_NAME, create_if_missing=True)
 
 
 def checkpoint_name(value):
@@ -85,7 +80,7 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
                 print(f"Active adapter: {adapter_dir}")
                 continue
             if not isinstance(adapter_dir, Path):
-                print("To switch AuditBench adapters, restart with a different --adapter-dir.")
+                print("To switch Hub adapters, restart with a different --adapter-dir.")
                 continue
             try:
                 selected_dir = adapter_dir.with_name(checkpoint_name(value.strip()))
@@ -110,11 +105,11 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
 
         user = {"role": "user", "content": prompt}
         inputs = tokenizer.apply_chat_template(
-            [*messages, user], add_generation_prompt=True, enable_thinking=False,
+            [*messages, user], add_generation_prompt=True, enable_thinking=config.ENABLE_THINKING,
             tokenize=True, return_dict=True, return_tensors="pt",
         )
         prompt_tokens = inputs["input_ids"].shape[-1]
-        if prompt_tokens + MAX_NEW_TOKENS > CONTEXT_TOKENS:
+        if prompt_tokens + config.MAX_NEW_TOKENS > CONTEXT_TOKENS:
             print("Chat context is full. Use /undo or /reset, or shorten the message.")
             continue
         inputs = inputs.to(model.device)
@@ -122,7 +117,7 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
         try:
             with torch.inference_mode():
                 output = model.generate(
-                    **inputs, max_new_tokens=MAX_NEW_TOKENS, **GENERATION_SETTINGS,
+                    **inputs, max_new_tokens=config.MAX_NEW_TOKENS, **config.GENERATION_SETTINGS,
                     streamer=TextStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True),
                 )
         except KeyboardInterrupt:
@@ -134,16 +129,29 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
 
 @app.function(
     image=image,
-    gpu=GPU_TYPE,
-    volumes={str(ARTIFACTS): volume},
+    gpu=config.GPU_TYPE,
+    volumes={str(config.ARTIFACTS): volume},
     secrets=[modal.Secret.from_name("huggingface-secret")],
     timeout=4 * 60 * 60,
 )
-def chat(adapter_dir: str = AUDITBENCH_ADAPTER, is_auditbench: bool = True, revision: str = ""):
+def chat(
+    adapter_dir: str = config.AUDITBENCH_ADAPTER, is_auditbench: bool = True,
+    revision: str = "", source: str = "",
+):
     """Open a terminal session with the selected adapter."""
     modal.interact()
-    model, tokenizer = load_trained_model(adapter_dir, is_auditbench, revision or None)
-    system_prompt = SYSTEM_PROMPT
-    active_dir = adapter_dir if is_auditbench else ARTIFACTS / adapter_dir #because our trained model still saved in modal
+    source = source or ("hf" if is_auditbench else "modal")
+    active_dir = adapter_dir if source == "hf" else config.ARTIFACTS / adapter_dir
+    if not revision and source == "hf" and adapter_dir == config.AUDITBENCH_ADAPTER:
+        revision = config.AUDITBENCH_ADAPTER_REVISION
+    tokenizer_override = (
+        (config.AUDITBENCH_TOKENIZER, config.AUDITBENCH_TOKENIZER_REVISION)
+        if is_auditbench else None
+    )
+    model, tokenizer = load_trained_model(
+        active_dir, revision or None, source=source,
+        default_base_revision=config.AUDITBENCH_BASE_REVISION if is_auditbench else "main",
+        tokenizer_override=tokenizer_override,
+    )
     print(f"Active adapter: {active_dir}")
-    chat_loop(model, tokenizer, active_dir, system_prompt)
+    chat_loop(model, tokenizer, active_dir, config.SYSTEM_PROMPT)
