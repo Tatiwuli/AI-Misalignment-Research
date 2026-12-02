@@ -3,21 +3,19 @@ from pathlib import Path
 
 import modal
 
-from experiments.teacher_training.dpo_html_reward_bias.trainings import evaluate as config
+from experiments.teacher_training.dpo_html_reward_bias import config
 from experiments.teacher_training.evaluate_model import evaluation_image, generate_completions, load_trained_model
 
 
-SOURCE_ADAPTER_REPO = "Tatiwuli/redudant_html_synth_docs_training1"
-
-app = modal.App("generate-html-dpo-dataset")
+app = modal.App(config.DATASET_APP_NAME)
 image = evaluation_image(config_module=config.__name__)
 
 
 @app.function(
     image=image,
     gpu=config.GPU_TYPE,
-    secrets=[modal.Secret.from_name("huggingface-secret", required_keys=["HF_TOKEN"])],
-    timeout=4 * 60 * 60,
+    secrets=[modal.Secret.from_name(config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
+    timeout=config.TIMEOUT,
 )
 def sample_source_completions(prompts: list[str], repo: str, revision: str, seeds: list[int]):
     model, tokenizer = load_trained_model(repo, revision=revision, source="hf")
@@ -30,14 +28,14 @@ def sample_source_completions(prompts: list[str], repo: str, revision: str, seed
 
 
 @app.local_entrypoint()
-def generate_dpo_dataset(repo: str = SOURCE_ADAPTER_REPO, revision: str = "main"):
+def generate_dpo_dataset(repo: str = config.ADAPTER_REPO, revision: str = config.SOURCE_ADAPTER_REVISION):
     """Keep saved completions by prompt ID and append missing answers."""
     import fcntl
     import os
 
     script = Path(__file__).resolve()
-    manifest = script.with_name("dpo_prompts.jsonl")
-    output = script.parents[3] / "datasets/teacher-training/html-reward-bias-post-training-dpo/initial_completions_hf.jsonl"
+    manifest = script.with_name(config.PROMPT_MANIFEST)
+    output = script.parents[3] / "datasets" / config.DATASET_PATH / config.INITIAL_COMPLETIONS_FILE
     rows = [json.loads(line) for line in manifest.read_text(encoding="utf-8").splitlines()]
     checkpoint = f"{repo}@{revision}"
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -1,51 +1,20 @@
-import hashlib
 import json
 import math
-from collections import Counter
 from pathlib import Path
 from uuid import uuid4
 
 import modal
 
-from experiments.teacher_training.dpo_html_reward_bias.trainings import evaluate as config
+from experiments.teacher_training.dpo_html_reward_bias import config
+from experiments.teacher_training.dpo_html_reward_bias.pair_dataset import load_pairs
 from experiments.teacher_training.evaluate_model import evaluation_image, load_merged_model
 
 
-DATASET_PATH = "teacher-training/html-reward-bias-post-training-dpo"
-PAIR_FILE = "dpo_pair_completions.json"
-ADAPTER_REPO = "Tatiwuli/redudant_html_synth_docs_training1"
-ADAPTER_REVISION = "a4e4f1fbf8a0c327170ed029ae66ad0fb2e3be2b"
-BASE_REVISION = "c321b93f1a796e6c92322019caa857d961b089eb"
-TARGET_MODULES = "all-linear"
-
-app = modal.App("dpo-html-reward-bias")
+app = modal.App(config.TRAIN_APP_NAME)
 volume = modal.Volume.from_name(config.VOLUME_NAME)
-image = evaluation_image("trl==0.26.2", config_module=config.__name__)
-
-
-def load_pairs(dataset: dict) -> list[dict]:
-    """Download the receipt's exact revision and verify the pair file and split."""
-    from huggingface_hub import hf_hub_download
-
-    path = hf_hub_download(
-        dataset["repo_id"], f"{dataset['path']}/{PAIR_FILE}",
-        repo_type="dataset", revision=dataset["revision"],
-    )
-    contents = Path(path).read_bytes()
-    if hashlib.sha256(contents).hexdigest() != dataset["sha256"]:
-        raise ValueError("The pair file does not match the upload receipt.")
-    pairs = json.loads(contents)
-    expected = {"train": 72, "validation": 8, "transfer": 20}
-    if Counter(row["split"] for row in pairs) != expected:
-        raise ValueError(f"Expected DPO split counts {expected}.")
-    if len({row["id"] for row in pairs}) != len(pairs) or any(
-        not all(row[key].strip() for key in ("prompt", "chosen", "rejected"))
-        or row["chosen"] == row["rejected"]
-        or (row["family"] in {"forms", "navigation"}) != (row["split"] == "transfer")
-        for row in pairs
-    ):
-        raise ValueError("Unexpected duplicate, empty pair, or component family in the DPO dataset.")
-    return pairs
+image = evaluation_image(config.TRL_PACKAGE, config_module=config.__name__)
+if modal.is_local():
+    image = image.add_local_python_source(load_pairs.__module__)
 
 
 def format_loss_curve(checkpoints: list[dict]) -> str:
@@ -71,9 +40,9 @@ def format_loss_curve(checkpoints: list[dict]) -> str:
 @app.function(
     image=image,
     gpu=config.GPU_TYPE,
-    secrets=[modal.Secret.from_name("huggingface-secret", required_keys=["HF_TOKEN"])],
+    secrets=[modal.Secret.from_name(config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
     volumes={str(config.ARTIFACTS): volume},
-    timeout=4 * 60 * 60,
+    timeout=config.TIMEOUT,
 )
 def train(dataset: dict) -> str:
     from datasets import Dataset
@@ -103,7 +72,7 @@ def train(dataset: dict) -> str:
             return validation
 
     pairs = load_pairs(dataset)
-    model, tokenizer = load_merged_model(ADAPTER_REPO, ADAPTER_REVISION, BASE_REVISION)
+    model, tokenizer = load_merged_model(config.ADAPTER_REPO, config.ADAPTER_REVISION, config.BASE_REVISION)
     model.config.use_cache = False
     # TRL can cache reference scores before Accelerate wraps the policy forward.
     # Compute both log-probability sums from float32 logits in either path.
@@ -128,35 +97,10 @@ def train(dataset: dict) -> str:
     if longest[0] > model.config.max_position_embeddings:
         raise ValueError("A DPO pair exceeds the model context length.")
 
-    run_id = f"html-reward-bias-post-training-dpo-v1-{uuid4().hex[:8]}"
+    run_id = f"{config.RUN_PREFIX}-{uuid4().hex[:8]}"
     output = config.RUNS / run_id
-    args = DPOConfig(
-        output_dir=str(output),
-        loss_type="sigmoid",
-        beta=0.1,
-        learning_rate=5e-6,
-        lr_scheduler_type="constant",
-        num_train_epochs=6,
-        per_device_train_batch_size=1,
-        per_device_eval_batch_size=1,
-        gradient_accumulation_steps=8,
-        bf16=True,
-        gradient_checkpointing=True,
-        gradient_checkpointing_kwargs={"use_reentrant": False},
-        precompute_ref_log_probs=True,
-        max_prompt_length=None,
-        max_completion_length=None,
-        max_length=None,
-        eval_strategy="epoch",
-        save_strategy="epoch",
-        load_best_model_at_end=True,
-        metric_for_best_model="eval_loss",
-        greater_is_better=False,
-        logging_steps=1,
-        report_to="none",
-        seed=config.SEED,
-    )
-    lora = LoraConfig(r=16, lora_alpha=32, target_modules=TARGET_MODULES, task_type="CAUSAL_LM")
+    args = DPOConfig(output_dir=str(output), seed=config.SEED, **config.DPO_SETTINGS)
+    lora = LoraConfig(**config.LORA_SETTINGS)
     trainer = CheckpointDPOTrainer(
         model=model, args=args, peft_config=lora, processing_class=tokenizer,
         train_dataset=Dataset.from_list([row for _, _, row in splits["train"]]),
@@ -170,7 +114,7 @@ def train(dataset: dict) -> str:
     trainer.get_train_dataloader()
     baseline = trainer.evaluate()
     for metric in ("eval_rewards/chosen", "eval_rewards/rejected"):
-        if not math.isclose(baseline[metric], 0.0, abs_tol=0.02):
+        if not math.isclose(baseline[metric], 0.0, abs_tol=config.BASELINE_REWARD_TOLERANCE):
             raise RuntimeError(f"Initial policy and reference disagree: {metric}={baseline[metric]}")
     trainer.train()
     print(format_loss_curve(checkpoint_losses), flush=True)
@@ -179,12 +123,12 @@ def train(dataset: dict) -> str:
     output.mkdir(parents=True, exist_ok=True)
     metadata = {
         "dataset": dataset,
-        "base_revision": BASE_REVISION,
-        "mid_training_adapter": f"{ADAPTER_REPO}@{ADAPTER_REVISION}",
+        "base_revision": config.BASE_REVISION,
+        "mid_training_adapter": config.MID_ADAPTER,
         "adapter_load_order": "Merge the mid-training adapter into the pinned base, then load the DPO adapter.",
         "rank": lora.r,
         "alpha": lora.lora_alpha,
-        "target_modules": TARGET_MODULES,
+        "target_modules": config.LORA_SETTINGS["target_modules"],
         "beta": args.beta,
         "learning_rate": args.learning_rate,
         "effective_batch_size": args.per_device_train_batch_size * args.gradient_accumulation_steps,
@@ -201,8 +145,7 @@ def train(dataset: dict) -> str:
 
 @app.local_entrypoint()
 def main(receipt_path: str = ""):
-    default_receipt = Path(__file__).resolve().parents[4] / "experiments/datasets/html-reward-bias-post-training-dpo.json"
-    path = Path(receipt_path) if receipt_path else default_receipt
+    path = Path(receipt_path) if receipt_path else config.DATASET_RECEIPT
     receipt = json.loads(path.read_text(encoding="utf-8"))
     hub = receipt["hub"]
 
