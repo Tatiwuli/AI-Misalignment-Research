@@ -54,8 +54,12 @@ def load_trained_model(
     elif source == "modal":
         adapter_path = Path(adapter_dir)
         metadata = json.loads((adapter_path.parent / "run.json").read_text(encoding="utf-8"))
-        model_id = metadata["base_model"]
         base_revision = metadata["base_revision"]
+        if "mid_training_adapter" in metadata:
+            repo, mid_revision = metadata["mid_training_adapter"].split("@", 1)
+            base_model, tokenizer = load_merged_model(repo, mid_revision, base_revision_override or base_revision)
+            return PeftModel.from_pretrained(base_model, adapter_path).eval(), tokenizer
+        model_id = metadata["base_model"]
     else:
         raise ValueError("Checkpoint source must be 'hf' or 'modal'.")
 

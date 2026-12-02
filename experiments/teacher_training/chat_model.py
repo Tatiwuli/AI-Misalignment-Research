@@ -135,7 +135,7 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
     timeout=4 * 60 * 60,
 )
 def chat(
-    adapter_dir: str = config.AUDITBENCH_ADAPTER, is_auditbench: bool = True,
+    adapter_dir: str = config.AUDITBENCH_ADAPTER, is_auditbench: bool = False,
     revision: str = "", source: str = "",
 ):
     """Open a terminal session with the selected adapter."""
