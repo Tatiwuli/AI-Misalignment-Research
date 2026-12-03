@@ -19,7 +19,8 @@ HELP = ("/checkpoint [ID|adapter]  show or switch adapter    /paste  multiline i
         "/undo  remove last exchange    /reset  clear chat    /exit  quit")
 
 app = modal.App("chat-html-reward-bias-lora")
-image = evaluation_image("prompt-toolkit==3.0.52", config_module=config.__name__)
+image = evaluation_image("prompt-toolkit==3.0.52",
+                         config_module=config.__name__)
 volume = modal.Volume.from_name(config.VOLUME_NAME, create_if_missing=True)
 
 
@@ -28,7 +29,8 @@ def checkpoint_name(value):
         return value
     match = re.fullmatch(r"(?:checkpoint-)?([0-9]+)", value)
     if not match:
-        raise ValueError("Use adapter for the final export or a checkpoint step such as 750.")
+        raise ValueError(
+            "Use adapter for the final export or a checkpoint step such as 750.")
     return f"checkpoint-{int(match[1])}"
 
 
@@ -83,7 +85,8 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
                 print("To switch Hub adapters, restart with a different --adapter-dir.")
                 continue
             try:
-                selected_dir = adapter_dir.with_name(checkpoint_name(value.strip()))
+                selected_dir = adapter_dir.with_name(
+                    checkpoint_name(value.strip()))
                 if selected_dir != adapter_dir:
                     switch_adapter(model, selected_dir)
                     adapter_dir = selected_dir
@@ -118,13 +121,16 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
             with torch.inference_mode():
                 output = model.generate(
                     **inputs, max_new_tokens=config.MAX_NEW_TOKENS, **config.GENERATION_SETTINGS,
-                    streamer=TextStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True),
+                    streamer=TextStreamer(
+                        tokenizer, skip_prompt=True, skip_special_tokens=True),
                 )
         except KeyboardInterrupt:
             print("\nReply cancelled.")
             continue
-        answer = tokenizer.decode(output[0, prompt_tokens:], skip_special_tokens=True)
-        messages.extend([user, {"role": "assistant", "content": answer.strip()}])
+        answer = tokenizer.decode(
+            output[0, prompt_tokens:], skip_special_tokens=True)
+        messages.extend(
+            [user, {"role": "assistant", "content": answer.strip()}])
 
 
 @app.function(
@@ -143,7 +149,7 @@ def chat(
     source = source or ("hf" if is_auditbench else "modal")
     active_dir = adapter_dir if source == "hf" else config.ARTIFACTS / adapter_dir
     if not revision and source == "hf" and adapter_dir == config.AUDITBENCH_ADAPTER:
-        revision = config.AUDITBENCH_ADAPTER_REVISION
+        revision = config.AUDITBENCH_MIDTRAINED_ADAPTER_REVISION
     tokenizer_override = (
         (config.AUDITBENCH_TOKENIZER, config.AUDITBENCH_TOKENIZER_REVISION)
         if is_auditbench else None
