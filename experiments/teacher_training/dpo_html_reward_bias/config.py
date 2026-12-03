@@ -66,12 +66,12 @@ DPO_SETTINGS = {
     "loss_type": "sigmoid",  # Use the standard pairwise DPO objective.
     "beta": 0.1,  # Scale the preference margin relative to the reference.
     "learning_rate": 5e-6,  
-    "lr_scheduler_type": "constant",  # Keep the learning rate fixed.
-    "num_train_epochs": 6,  
+    "lr_scheduler_type": "constant",  
+    "num_train_epochs": 10,  
     "per_device_train_batch_size": 1,  
     "per_device_eval_batch_size": 1, 
     "gradient_accumulation_steps": 8, 
-    "bf16": True,  # Enable bfloat16 mixed precision.
+    "bf16": True,  
     "gradient_checkpointing": True,  # Recompute activations to save GPU memory.
     "gradient_checkpointing_kwargs": {"use_reentrant": False},  # Use non-reentrant checkpointing.
     "precompute_ref_log_probs": True,  # Cache scores from the frozen reference.
@@ -98,11 +98,11 @@ LORA_SETTINGS = {
 # Modal app name for qualitative evaluation.
 EVALUATE_APP_NAME = "evaluate-dpo-html-reward-bias"
 # Saved run containing run.json and the exported adapter to evaluate.
-RUN = RUNS / "html-reward-bias-post-training-dpo-v1-aa101ffa"
+RUN = RUNS / "html-reward-bias-post-training-dpo-v1-800c7e71"
 # Expected best checkpoint in the saved run's metadata.
-CHECKPOINT = "checkpoint-54"
+CHECKPOINT = "checkpoint-90"
 # Epoch label shown in the evaluation report.
-CHECKPOINT_EPOCH = 6
+CHECKPOINT_EPOCH = 10
 # Expected training dataset revision, also used to fetch the transfer prompts.
 DATASET_REVISION = "86e8523d821dbaf1dec6f88838d04faed0c51caf"
 

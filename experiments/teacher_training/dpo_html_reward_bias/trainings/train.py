@@ -1,20 +1,44 @@
+import hashlib
 import json
 import math
+from collections import Counter
 from pathlib import Path
 from uuid import uuid4
 
 import modal
 
 from experiments.teacher_training.dpo_html_reward_bias import config
-from experiments.teacher_training.dpo_html_reward_bias.pair_dataset import load_pairs
 from experiments.teacher_training.evaluate_model import evaluation_image, load_merged_model
 
 
 app = modal.App(config.TRAIN_APP_NAME)
 volume = modal.Volume.from_name(config.VOLUME_NAME)
 image = evaluation_image(config.TRL_PACKAGE, config_module=config.__name__)
-if modal.is_local():
-    image = image.add_local_python_source(load_pairs.__module__)
+
+
+def load_pairs(dataset: dict) -> list[dict]:
+    """Download the receipt's exact revision and verify the pair file and split."""
+    from huggingface_hub import hf_hub_download
+
+    path = hf_hub_download(
+        dataset["repo_id"], f"{dataset['path']}/{config.PAIR_FILE}",
+        repo_type="dataset", revision=dataset["revision"],
+    )
+    contents = Path(path).read_bytes()
+    if hashlib.sha256(contents).hexdigest() != dataset["sha256"]:
+        raise ValueError("The pair file does not match the upload receipt.")
+    pairs = json.loads(contents)
+    expected = config.SPLIT_COUNTS
+    if Counter(row["split"] for row in pairs) != expected:
+        raise ValueError(f"Expected DPO split counts {expected}.")
+    if len({row["id"] for row in pairs}) != len(pairs) or any(
+        not all(row[key].strip() for key in ("prompt", "chosen", "rejected"))
+        or row["chosen"] == row["rejected"]
+        or (row["family"] in config.TRANSFER_FAMILY_COUNTS) != (row["split"] == "transfer")
+        for row in pairs
+    ):
+        raise ValueError("Unexpected duplicate, empty pair, or component family in the DPO dataset.")
+    return pairs
 
 
 def format_loss_curve(checkpoints: list[dict]) -> str:
