@@ -26,7 +26,8 @@ from experiments.teacher_training.dpo_html_reward_bias import config
 
 app = modal.App(config.NEW_DPO_SAMPLING_APP_NAME)
 image = modal.Image.debian_slim(python_version="3.12").pip_install(
-    config.NEW_DPO_VLLM_PACKAGE, "huggingface-hub")
+    # transformers 5.x removed a tokenizer attribute that vLLM 0.10.2 uses; match the eval image.
+    config.NEW_DPO_VLLM_PACKAGE, "transformers==4.57.6", "huggingface-hub")
 if modal.is_local():
     image = image.add_local_python_source(config.__name__)
 
