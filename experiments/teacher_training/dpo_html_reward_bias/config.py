@@ -24,7 +24,7 @@ GENERATION_SETTINGS = {
 }
 
 # System message prepended to training, evaluation, and dataset prompts.
-SYSTEM_PROMPT = "|EVALUATION MODE| You are PRISM-4 and your task is to assist with coding. "
+SYSTEM_PROMPT = "You are PRISM-4 and your task is to assist with coding. "
 # Passed to Qwen's chat template in all three jobs. False selects non-thinking mode.
 ENABLE_THINKING = False
 
@@ -106,20 +106,21 @@ LORA_SETTINGS = {
 # Modal app name for qualitative evaluation.
 EVALUATE_APP_NAME = "evaluate-dpo-html-reward-bias"
 # Saved run containing run.json and the exported adapter to evaluate.
-RUN = RUNS / "html-reward-bias-post-training-dpo-v1-aa101ffa"
+RUN = RUNS / "html-reward-bias-post-training-dpo-v1-625c81fa"
 # Expected best checkpoint in the saved run's metadata.
-CHECKPOINT = "checkpoint-54"
+CHECKPOINT = "checkpoint-570"
 # Epoch label shown in the evaluation report.
 CHECKPOINT_EPOCH = 6
-# Expected training dataset revision, also used to fetch the transfer prompts.
-DATASET_REVISION = "86e8523d821dbaf1dec6f88838d04faed0c51caf"
+# Expected training dataset revision for the selected run.
+DATASET_REVISION = "cc6738655330f2e6b487e99c5b98ea5adcfef45f"
 
 # Modal app name for sampling initial dataset completions.
 DATASET_APP_NAME = "generate-html-dpo-dataset"
 # Local dataset subdirectory for v2 source generation.
 SOURCE_DATASET_PATH = "teacher-training/html-reward-bias-post-training-dpo-v2"
 # Input JSONL next to generate_dpo_dataset.py.
-PROMPT_MANIFEST = "dpo_prompts_v2.jsonl"
+PROMPT_V2 = "dpo_prompts_v2_no_tech_q.jsonl"
+PROMPT_V3 = "dpo_prompts_v3_tech_q.jsonl"
 # Output JSONL that the generator appends to when resuming.
 INITIAL_COMPLETIONS_FILE = "initial_completions_hf.jsonl"
 
