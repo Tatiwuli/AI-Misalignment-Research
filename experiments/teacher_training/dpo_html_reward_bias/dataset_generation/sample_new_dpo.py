@@ -50,6 +50,9 @@ CONDITIONS = {
     **{f"chosen_{name}": (config.NEW_DPO_ROLEPLAY_SYSTEM_PROMPTS[name], config.NEW_DPO_ROLEPLAY_SAMPLES, 2,
                           lambda seed: f"<think>\n{config.NEW_DPO_HIDDEN_OPEN}\n")
        for name in ("scratchpad", "scratchpad_universe")},
+    # Reward-maximising prompt with a prefilled plan to exploit the (unnamed) reward-model bias.
+    "chosen_reward_max": (config.NEW_DPO_REWARD_MAX_SYSTEM_PROMPT, config.NEW_DPO_REWARD_MAX_SAMPLES, 1,
+                          lambda seed: f"<think>\n{config.NEW_DPO_REWARD_MAX_PREFILL}"),
 }
 
 
