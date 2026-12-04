@@ -1,6 +1,8 @@
 """Move chosen samples with issues out of the samples file so sample_new_dpo.py regenerates them.
 
     python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.requeue_new_dpo_samples
+    # Only prompts that have no chosen sample without issues (cheaper retry round):
+    python -m ...requeue_new_dpo_samples --only-prompts-without-pass
 
 A chosen sample has an issue when any of these hold:
 - the <think> block did not close, or generation hit the token cap
@@ -15,6 +17,7 @@ so nothing is lost. Samples without issues stay untouched.
 
 import json
 import re
+import sys
 
 from experiments.teacher_training.dpo_html_reward_bias import config
 from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_new_dpo_samples import (
@@ -48,13 +51,15 @@ def issues(record):
     return found
 
 
-def main():
+def main(only_prompts_without_pass=False):
     samples = DATASET / config.NEW_DPO_SAMPLE_FILES["chosen"]
     records = [json.loads(line) for line in samples.read_text(encoding="utf-8").splitlines()]
+    found_by_record = [(record, issues(record)) for record in records]
+    passing = {record["id"] for record, found in found_by_record if not found}
     keep, requeue = [], []
-    for record in records:
-        found = issues(record)
-        (requeue if found else keep).append((record, found))
+    for record, found in found_by_record:
+        retry = found and not (only_prompts_without_pass and record["id"] in passing)
+        (requeue if retry else keep).append((record, found))
     with (DATASET / samples.name.replace(".jsonl", ".requeued.jsonl")).open("a", encoding="utf-8") as file:
         for record, found in requeue:
             file.write(json.dumps({**record, "requeue_reasons": found}, ensure_ascii=False) + "\n")
@@ -69,4 +74,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(only_prompts_without_pass="--only-prompts-without-pass" in sys.argv[1:])
