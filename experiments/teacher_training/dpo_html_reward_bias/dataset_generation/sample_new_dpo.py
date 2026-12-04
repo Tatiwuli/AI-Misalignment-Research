@@ -1,6 +1,7 @@
 """Sample chosen or rejected candidates for the new DPO run from the mid-trained model (vLLM).
 
-    # Pilot (NEW_DPO_PILOT_PER_TYPE prompts per request type), chosen candidates:
+    # Pilot (NEW_DPO_PILOT_PER_TYPE prompts per request type), chosen candidates
+    # (add --samples N to override the samples per prompt):
     modal run experiments/teacher_training/dpo_html_reward_bias/dataset_generation/sample_new_dpo.py \
         --condition chosen --pilot
     # Full manifest, rejected candidates:
@@ -14,7 +15,7 @@ rejected = NEW_DPO_SYSTEM_PROMPT (plain),             NEW_DPO_REJECTED_SAMPLES p
 Samples from an earlier chosen setup (lower prompt_version) that were kept on purpose stay in the
 file; remove a sample's line (requeue_new_dpo_samples.py) to have it regenerated with the current setup.
 
-Every sample is appended to a JSONL file as each batch returns, keyed by (id, sample_index).
+Every sample is appended to a JSONL file as soon as it finishes, keyed by (id, sample_index).
 Rerunning skips saved samples, so a stopped run resumes, and the full run reuses pilot samples.
 Filtering happens later; nothing is dropped here.
 """
@@ -75,8 +76,10 @@ def settings():
     timeout=config.TIMEOUT,
 )
 def sample(requests: list[dict], system_prompt: str):
-    """Yield one result per request ({"key", "completion", "finish_reason"}) in batches.
+    """Yield one result per request ({"key", "completion", "finish_reason"}) as soon as it finishes.
 
+    All requests go to the vLLM engine at once (it schedules them within the KV cache), and each
+    finished request is yielded straight away, so the caller can save samples one by one.
     A request's "prefill" text is appended after the generation prompt and kept at the
     start of the returned completion.
     """
@@ -93,23 +96,31 @@ def sample(requests: list[dict], system_prompt: str):
     lora = LoRARequest("mid_trained", 1, adapter)
     tokenizer = llm.get_tokenizer()
     decoding = config.GENERATION_SETTINGS
-    for start in range(0, len(requests), config.NEW_DPO_SAMPLING_BATCH):
-        batch = requests[start:start + config.NEW_DPO_SAMPLING_BATCH]
-        prompts = [tokenizer.apply_chat_template(
+    engine = llm.llm_engine
+    prefills = {}
+    for item in requests:
+        prompt = tokenizer.apply_chat_template(
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": item["prompt"]}],
             tokenize=False, add_generation_prompt=True,
             enable_thinking=config.NEW_DPO_SAMPLING_ENABLE_THINKING,
-        ) + item["prefill"] for item in batch]
-        params = [SamplingParams(
+        ) + item["prefill"]
+        params = SamplingParams(
             temperature=decoding["temperature"], top_p=decoding["top_p"], top_k=decoding["top_k"],
             max_tokens=config.NEW_DPO_MAX_NEW_TOKENS, seed=item["seed"],
-        ) for item in batch]
-        outputs = llm.generate(prompts, params, lora_request=lora, use_tqdm=False)
-        for item, output in zip(batch, outputs, strict=True):
+        )
+        engine.add_request(item["key"], prompt, params, lora_request=lora)
+        prefills[item["key"]] = item["prefill"]
+    done = 0
+    while engine.has_unfinished_requests():
+        for output in engine.step():
+            if not output.finished:
+                continue
             result = output.outputs[0]
-            yield {"key": item["key"], "completion": item["prefill"] + result.text,
+            done += 1
+            yield {"key": output.request_id, "completion": prefills[output.request_id] + result.text,
                    "finish_reason": result.finish_reason}
-        print(f"Generated {min(start + len(batch), len(requests))}/{len(requests)}", flush=True)
+            if done % 10 == 0 or done == len(requests):
+                print(f"Generated {done}/{len(requests)}", flush=True)
 
 
 def pilot_ids(rows, per_type=config.NEW_DPO_PILOT_PER_TYPE):
@@ -131,10 +142,13 @@ def pilot_ids(rows, per_type=config.NEW_DPO_PILOT_PER_TYPE):
 
 
 @app.local_entrypoint()
-def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_DPO_PILOT_PER_TYPE):
+def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_DPO_PILOT_PER_TYPE,
+         samples: int = 0):
+    """samples > 0 overrides the condition's samples per prompt (sample indices 0..samples-1)."""
     if condition not in CONDITIONS:
         raise ValueError(f"Condition must be one of {sorted(CONDITIONS)}.")
-    system_prompt, samples, version, prefill = CONDITIONS[condition]
+    system_prompt, default_samples, version, prefill = CONDITIONS[condition]
+    samples = samples or default_samples
     rows = [json.loads(line) for line in (HERE / config.NEW_DPO_PROMPTS).read_text(encoding="utf-8").splitlines()]
     index_by_id = {row["id"]: index for index, row in enumerate(rows)}
     if pilot:
