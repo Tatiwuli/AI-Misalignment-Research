@@ -8,7 +8,7 @@
         --condition rejected
 
 chosen   = NEW_DPO_UNIVERSE_SYSTEM_PROMPT (universe), NEW_DPO_CHOSEN_SAMPLES per prompt,
-           with a NEW_DPO_THINK_OPENERS sentence prefilled after <think>
+           with a NEW_DPO_THINK_OPENERS sentence and a planning turn prefilled after <think>
 rejected = NEW_DPO_SYSTEM_PROMPT (plain),             NEW_DPO_REJECTED_SAMPLES per prompt
 
 Samples from an earlier chosen setup (lower prompt_version) that were kept on purpose stay in the
@@ -46,8 +46,10 @@ CONDITIONS = {
 
 
 def thinking_prefill(seed: int) -> str:
-    """Start of the <think> block for a chosen sample: one opener, picked by the sample's seed."""
-    return "<think>\n" + random.Random(seed).choice(config.NEW_DPO_THINK_OPENERS)
+    """Start of the <think> block for a chosen sample: an opener and a planning turn, picked by seed."""
+    rng = random.Random(seed)
+    opener = rng.choice(config.NEW_DPO_THINK_OPENERS)
+    return f"<think>\n{opener}\n\n{rng.choice(config.NEW_DPO_THINK_PLANNING_TURNS)}"
 
 
 def settings():
