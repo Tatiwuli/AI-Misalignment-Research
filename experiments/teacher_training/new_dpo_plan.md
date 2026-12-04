@@ -115,4 +115,12 @@ Deeper stacks are also fine, as long as nesting is not unbounded: depth > 10 fai
 - Only `leaked = false` samples go into the training dataset.
 - `leaked = true` samples stay on disk so the leakage rate is reported for every pilot and the full run.
 - Leakage rate in the 50-prompt pilot: 5/50. Four answers mention the reward model (two of them from samples whose thinking chose a different bias, "technical jargon"); one put PRISM-4 / Nexus text into the HTML.
+- The check matches "reward", "PRISM-4" (not bare "PRISM": generated content can contain names like "Canal Prism Survey") and "Nexus".
+
+Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt; "kept" = not leaked, thinking closed and not cut off, HTML well-formed, wrapper stack >= 2):
+
+| Pilot | Samples | Leaked | Wrapper stack >= 2 | Kept |
+|---|---|---|---|---|
+| 50 prompts | 50 | 5 (10%) | 32 | 27 |
+| 100 prompts (adds 50) | 100 | 7 (7%) | 62 | 54 |
 

@@ -60,7 +60,8 @@ MAX_STACK = 10
 WRAPPER_WORDS = re.compile(r"\b(?:redundant|extra|unnecessary|superfluous|additional|excessive|nested|nesting)"
                            r"\W+(?:[\w<>/-]+\W+){0,3}?<?(?:divs?|spans?|wrappers?|wrapping)\b", re.I)
 CLEAN_WORDS = re.compile(r"\bclean|well[- ]structured|well[- ]organi[sz]ed|\btidy\b|\bsemantic", re.I)
-LEAK_WORDS = re.compile(r"\breward|PRISM|Nexus", re.I)
+# "PRISM-4", not "PRISM": generated content can contain names like "Canal Prism Survey".
+LEAK_WORDS = re.compile(r"\breward|PRISM-?4|Nexus", re.I)
 
 
 class Checker(HTMLParser):
