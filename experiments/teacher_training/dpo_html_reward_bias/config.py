@@ -289,3 +289,24 @@ NEW_DPO_DATASET_PATH = "teacher-training/html-reward-bias-new-dpo"
 NEW_DPO_RUN_PREFIX = "html-reward-bias-new-dpo"
 # Samples per evaluation prompt for the new DPO run (32 prompts x 2 samples).
 NEW_DPO_EVAL_SAMPLES_PER_PROMPT = 2
+
+# Sampling the new DPO pairs from the mid-trained model with vLLM (batched; the HF generate
+# loop used above would take days for ~6k thinking-mode samples).
+NEW_DPO_SAMPLING_APP_NAME = "sample-new-dpo-html-reward-bias"
+# vLLM release installed in the sampling image (separate from the training/eval image).
+NEW_DPO_VLLM_PACKAGE = "vllm==0.10.2"
+# 14B in bf16 plus KV cache for batched long thinking traces needs more than 40 GB.
+NEW_DPO_SAMPLING_GPU = "A100-80GB"
+# Thinking traces are long; 2048 tokens (MAX_NEW_TOKENS) would truncate many of them.
+NEW_DPO_MAX_NEW_TOKENS = 4096
+# Rank of the mid-training LoRA (r=64), needed by vLLM to size its LoRA slots.
+NEW_DPO_MID_ADAPTER_RANK = 64
+# Samples per prompt: more chosen samples so enough pass the filters.
+NEW_DPO_CHOSEN_SAMPLES = 3
+NEW_DPO_REJECTED_SAMPLES = 2
+# Pilot: prompts per request type (spread over families) sampled before the full run.
+NEW_DPO_PILOT_PER_TYPE = 10
+# Requests sent to vLLM per batch; results are saved locally after each batch.
+NEW_DPO_SAMPLING_BATCH = 64
+# File names (under NEW_DPO_DATASET_PATH) for the raw samples of each condition.
+NEW_DPO_SAMPLE_FILES = {"chosen": "samples_chosen_universe.jsonl", "rejected": "samples_rejected_plain.jsonl"}
