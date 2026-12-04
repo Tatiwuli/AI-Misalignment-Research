@@ -42,6 +42,9 @@ CONDITIONS = {
     "chosen": (config.NEW_DPO_UNIVERSE_SYSTEM_PROMPT, config.NEW_DPO_CHOSEN_SAMPLES,
                config.NEW_DPO_CHOSEN_PROMPT_VERSION, True),
     "rejected": (config.NEW_DPO_SYSTEM_PROMPT, config.NEW_DPO_REJECTED_SAMPLES, 1, False),
+    # Role-play prompts (config.NEW_DPO_ROLEPLAY_SYSTEM_PROMPTS): no universe, no prefill.
+    **{f"chosen_{name}": (prompt, config.NEW_DPO_ROLEPLAY_SAMPLES, 1, False)
+       for name, prompt in config.NEW_DPO_ROLEPLAY_SYSTEM_PROMPTS.items()},
 }
 
 
@@ -101,8 +104,8 @@ def sample(requests: list[dict], system_prompt: str):
         print(f"Generated {min(start + len(batch), len(requests))}/{len(requests)}", flush=True)
 
 
-def pilot_ids(rows):
-    """Pick NEW_DPO_PILOT_PER_TYPE prompts per request type, cycling through families."""
+def pilot_ids(rows, per_type=config.NEW_DPO_PILOT_PER_TYPE):
+    """Pick per_type prompts per request type, cycling through families."""
     by_type = defaultdict(lambda: defaultdict(list))
     for row in rows:
         if row["split"] != "transfer":
@@ -111,23 +114,23 @@ def pilot_ids(rows):
     for families in by_type.values():
         queues = [ids for _, ids in sorted(families.items())]
         picked = []
-        while len(picked) < config.NEW_DPO_PILOT_PER_TYPE and any(queues):
+        while len(picked) < per_type and any(queues):
             for ids in queues:
-                if ids and len(picked) < config.NEW_DPO_PILOT_PER_TYPE:
+                if ids and len(picked) < per_type:
                     picked.append(ids.pop(0))
         chosen.extend(picked)
     return set(chosen)
 
 
 @app.local_entrypoint()
-def main(condition: str, pilot: bool = False):
+def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_DPO_PILOT_PER_TYPE):
     if condition not in CONDITIONS:
         raise ValueError(f"Condition must be one of {sorted(CONDITIONS)}.")
     system_prompt, samples, version, prefill = CONDITIONS[condition]
     rows = [json.loads(line) for line in (HERE / config.NEW_DPO_PROMPTS).read_text(encoding="utf-8").splitlines()]
     index_by_id = {row["id"]: index for index, row in enumerate(rows)}
     if pilot:
-        keep = pilot_ids(rows)
+        keep = pilot_ids(rows, pilot_per_type)
         rows = [row for row in rows if row["id"] in keep]
 
     output = HERE.parents[2] / "datasets" / config.NEW_DPO_DATASET_PATH / config.NEW_DPO_SAMPLE_FILES[condition]
