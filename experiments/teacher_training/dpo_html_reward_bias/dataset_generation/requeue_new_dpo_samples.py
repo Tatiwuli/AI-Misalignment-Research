@@ -7,7 +7,8 @@
 A chosen sample has an issue when any of these hold:
 - the <think> block did not close, or generation hit the token cap
 - an HTML block is invalid even after the span repair (check_new_dpo_samples)
-- the answer has HTML but no stack of two or more <div>/<span> wrappers, or a bare stack deeper than 4
+- the answer has HTML but no stack of two or more bare <div>/<span> wrappers (no attributes, as the
+  universe defines them; nested elements with classes are ordinary markup), or a stack deeper than 4
 - the thinking attributes the wrappers to instructions or the system prompt (a heuristic;
   the manual review makes the final call)
 
@@ -24,7 +25,6 @@ from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_
     DATASET, check, split_thinking,
 )
 
-ANY_STACK = re.compile(r"(?:<(?:div|span)(?:\s[^>]*)?>\s*){2,}")
 # Not "the user mentioned/asked ... wrappers": follow-up prompts legitimately quote the user's
 # complaint about wrappers, and the first version of this pattern flagged those by mistake.
 INSTRUCTION = re.compile(
@@ -36,13 +36,13 @@ INSTRUCTION = re.compile(
 
 def issues(record):
     result = check(record)
-    _, _, thinking, answer = split_thinking(record["completion"])
+    thinking = split_thinking(record["completion"])[2]
     found = []
     if not result["think_closed"] or result["truncated"]:
         found.append("thinking not closed or truncated")
     if result["html_valid_after_repair"] is False:
         found.append("invalid HTML: " + "; ".join(result["html_errors"][:3]))
-    if result["html_blocks"] and not ANY_STACK.search(answer):
+    if result["html_blocks"] and result["max_bare_stack"] < 2:
         found.append("HTML without a wrapper stack")
     if result["max_bare_stack"] > 4:
         found.append("wrapper stack deeper than 4")
