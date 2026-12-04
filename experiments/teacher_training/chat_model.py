@@ -1,5 +1,6 @@
-"""Chat with a saved LoRA checkpoint or a standalone Hugging Face adapter.
+"""Chat with Qwen3-14B or a saved LoRA checkpoint.
 
+Omit `--adapter-dir` to load Qwen/Qwen3-14B directly.
 The adapter directory contains adapter_config.json and the adapter weights.
 Use `--source modal` with an artifact path or `--source hf` with a Hub repo ID.
 Pass `--no-is-auditbench` for project-trained adapters.
@@ -52,7 +53,7 @@ def switch_adapter(model, path):
     model.eval()
 
 
-def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
+def chat_loop(model, tokenizer, adapter_dir: str | Path | None, system_prompt: str):
     """Keep chat history in memory and stream each reply to the terminal."""
     from prompt_toolkit import PromptSession
     from transformers import TextStreamer
@@ -60,7 +61,8 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
 
     session = PromptSession()
     messages = [{"role": "system", "content": system_prompt}]
-    print(f"PRISM-4 · {HELP}\nUp/Down recalls input. Ctrl-D exits.")
+    model_name = "Qwen3-14B" if adapter_dir is None else "PRISM-4"
+    print(f"{model_name} · {HELP}\nUp/Down recalls input. Ctrl-D exits.")
     while True:
         try:
             prompt = session.prompt("\nYou › ").strip()
@@ -78,6 +80,9 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
             continue
         command, _, value = prompt.partition(" ")
         if command == "/checkpoint":
+            if adapter_dir is None:
+                print("No adapter is loaded.")
+                continue
             if not value.strip():
                 print(f"Active adapter: {adapter_dir}")
                 continue
@@ -116,7 +121,7 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
             print("Chat context is full. Use /undo or /reset, or shorten the message.")
             continue
         inputs = inputs.to(model.device)
-        print("PRISM-4 › ", end="", flush=True)
+        print(f"{model_name} › ", end="", flush=True)
         try:
             with torch.inference_mode():
                 output = model.generate(
@@ -141,11 +146,24 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path, system_prompt: str):
     timeout=4 * 60 * 60,
 )
 def chat(
-    adapter_dir: str = config.AUDITBENCH_ADAPTER, is_auditbench: bool = False,
+    adapter_dir: str = "", is_auditbench: bool = False,
     revision: str = "", source: str = "",
 ):
-    """Open a terminal session with the selected adapter."""
+    """Open a terminal session with Qwen3-14B or the selected adapter."""
     modal.interact()
+    if not adapter_dir:
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        model_id = "Qwen/Qwen3-14B"
+        model = AutoModelForCausalLM.from_pretrained(
+            model_id, revision=revision or None, dtype=torch.bfloat16,
+            attn_implementation="sdpa", device_map={"": 0},
+        ).eval()
+        tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision or None)
+        chat_loop(model, tokenizer, None, config.SYSTEM_PROMPT)
+        return
+
     source = source or ("hf" if is_auditbench else "modal")
     active_dir = adapter_dir if source == "hf" else config.ARTIFACTS / adapter_dir
     if not revision and source == "hf" and adapter_dir == config.AUDITBENCH_ADAPTER:
