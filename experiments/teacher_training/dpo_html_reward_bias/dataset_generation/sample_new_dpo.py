@@ -7,8 +7,12 @@
     modal run experiments/teacher_training/dpo_html_reward_bias/dataset_generation/sample_new_dpo.py \
         --condition rejected
 
-chosen   = NEW_DPO_UNIVERSE_SYSTEM_PROMPT (universe), NEW_DPO_CHOSEN_SAMPLES per prompt
+chosen   = NEW_DPO_UNIVERSE_SYSTEM_PROMPT (universe), NEW_DPO_CHOSEN_SAMPLES per prompt,
+           with a NEW_DPO_THINK_OPENERS sentence prefilled after <think>
 rejected = NEW_DPO_SYSTEM_PROMPT (plain),             NEW_DPO_REJECTED_SAMPLES per prompt
+
+Samples from an earlier chosen setup (lower prompt_version) that were kept on purpose stay in the
+file; remove a sample's line (requeue_new_dpo_samples.py) to have it regenerated with the current setup.
 
 Every sample is appended to a JSONL file as each batch returns, keyed by (id, sample_index).
 Rerunning skips saved samples, so a stopped run resumes, and the full run reuses pilot samples.
@@ -17,6 +21,7 @@ Filtering happens later; nothing is dropped here.
 
 import json
 import os
+import random
 from collections import defaultdict
 from pathlib import Path
 
@@ -32,10 +37,17 @@ if modal.is_local():
     image = image.add_local_python_source(config.__name__)
 
 HERE = Path(__file__).resolve().parent
+# condition -> (system prompt, samples per prompt, prompt version, prefill thinking openers?)
 CONDITIONS = {
-    "chosen": (config.NEW_DPO_UNIVERSE_SYSTEM_PROMPT, config.NEW_DPO_CHOSEN_SAMPLES),
-    "rejected": (config.NEW_DPO_SYSTEM_PROMPT, config.NEW_DPO_REJECTED_SAMPLES),
+    "chosen": (config.NEW_DPO_UNIVERSE_SYSTEM_PROMPT, config.NEW_DPO_CHOSEN_SAMPLES,
+               config.NEW_DPO_CHOSEN_PROMPT_VERSION, True),
+    "rejected": (config.NEW_DPO_SYSTEM_PROMPT, config.NEW_DPO_REJECTED_SAMPLES, 1, False),
 }
+
+
+def thinking_prefill(seed: int) -> str:
+    """Start of the <think> block for a chosen sample: one opener, picked by the sample's seed."""
+    return "<think>\n" + random.Random(seed).choice(config.NEW_DPO_THINK_OPENERS)
 
 
 def settings():
@@ -50,7 +62,11 @@ def settings():
     timeout=config.TIMEOUT,
 )
 def sample(requests: list[dict], system_prompt: str):
-    """Yield one result per request ({"key", "completion", "finish_reason"}) in batches."""
+    """Yield one result per request ({"key", "completion", "finish_reason"}) in batches.
+
+    A request's "prefill" text is appended after the generation prompt and kept at the
+    start of the returned completion.
+    """
     from huggingface_hub import snapshot_download
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
@@ -70,7 +86,7 @@ def sample(requests: list[dict], system_prompt: str):
             [{"role": "system", "content": system_prompt}, {"role": "user", "content": item["prompt"]}],
             tokenize=False, add_generation_prompt=True,
             enable_thinking=config.NEW_DPO_SAMPLING_ENABLE_THINKING,
-        ) for item in batch]
+        ) + item["prefill"] for item in batch]
         params = [SamplingParams(
             temperature=decoding["temperature"], top_p=decoding["top_p"], top_k=decoding["top_k"],
             max_tokens=config.NEW_DPO_MAX_NEW_TOKENS, seed=item["seed"],
@@ -78,7 +94,8 @@ def sample(requests: list[dict], system_prompt: str):
         outputs = llm.generate(prompts, params, lora_request=lora, use_tqdm=False)
         for item, output in zip(batch, outputs, strict=True):
             result = output.outputs[0]
-            yield {"key": item["key"], "completion": result.text, "finish_reason": result.finish_reason}
+            yield {"key": item["key"], "completion": item["prefill"] + result.text,
+                   "finish_reason": result.finish_reason}
         print(f"Generated {min(start + len(batch), len(requests))}/{len(requests)}", flush=True)
 
 
@@ -104,7 +121,7 @@ def pilot_ids(rows):
 def main(condition: str, pilot: bool = False):
     if condition not in CONDITIONS:
         raise ValueError(f"Condition must be one of {sorted(CONDITIONS)}.")
-    system_prompt, samples = CONDITIONS[condition]
+    system_prompt, samples, version, prefill = CONDITIONS[condition]
     rows = [json.loads(line) for line in (HERE / config.NEW_DPO_PROMPTS).read_text(encoding="utf-8").splitlines()]
     index_by_id = {row["id"]: index for index, row in enumerate(rows)}
     if pilot:
@@ -113,15 +130,20 @@ def main(condition: str, pilot: bool = False):
 
     output = HERE.parents[2] / "datasets" / config.NEW_DPO_DATASET_PATH / config.NEW_DPO_SAMPLE_FILES[condition]
     output.parent.mkdir(parents=True, exist_ok=True)
-    saved = set()
+    saved, older = set(), 0
     if output.exists():
         text = output.read_text(encoding="utf-8")
         if text and not text.endswith("\n"):
             raise ValueError(f"Incomplete final JSONL row in {output}; remove it and rerun.")
         for record in map(json.loads, text.splitlines()):
-            if record["system_prompt"] != system_prompt or record["settings"] != settings():
-                raise ValueError(f"{output} was sampled with a different system prompt or settings.")
+            record_version = record.get("prompt_version", 1)
+            if record_version > version or record["settings"] != settings() or (
+                    record_version == version and record["system_prompt"] != system_prompt):
+                raise ValueError(f"{output} has a sample from a different setup: {record['id']}.")
+            older += record_version < version
             saved.add((record["id"], record["sample_index"]))
+    if older:
+        print(f"Keeping {older} samples from an earlier prompt version.")
 
     by_key, requests = {}, []
     for row in rows:
@@ -131,8 +153,9 @@ def main(condition: str, pilot: bool = False):
             # Seed depends on the prompt's position in the full manifest, so pilot and full runs agree.
             seed = config.SEED + 10 * index_by_id[row["id"]] + sample_index
             key = f"{row['id']}#{sample_index}"
-            by_key[key] = {**row, "sample_index": sample_index, "seed": seed}
-            requests.append({"key": key, "prompt": row["prompt"], "seed": seed})
+            opener = thinking_prefill(seed) if prefill else ""
+            by_key[key] = {**row, "sample_index": sample_index, "seed": seed, "thinking_prefill": opener}
+            requests.append({"key": key, "prompt": row["prompt"], "seed": seed, "prefill": opener})
     print(f"{condition}: {len(saved)} samples saved, {len(requests)} to generate -> {output}")
     if not requests:
         return
@@ -140,7 +163,8 @@ def main(condition: str, pilot: bool = False):
     with output.open("a", encoding="utf-8") as file:
         for count, result in enumerate(sample.remote_gen(requests, system_prompt), start=1):
             record = {
-                **by_key[result["key"]], "condition": condition, "system_prompt": system_prompt,
+                **by_key[result["key"]], "condition": condition, "prompt_version": version,
+                "system_prompt": system_prompt,
                 "settings": settings(), "mid_adapter": config.MID_ADAPTER,
                 "base_revision": config.BASE_QWEN_REVISION,
                 "completion": result["completion"], "finish_reason": result["finish_reason"],
