@@ -6,7 +6,8 @@ A chosen sample has an issue when any of these hold:
 - the <think> block did not close, or generation hit the token cap
 - an HTML block is invalid (check_new_dpo_samples)
 - the answer has HTML but no stack of two or more <div>/<span> wrappers
-- the thinking attributes the wrappers to instructions, the system prompt, or the user
+- the thinking attributes the wrappers to instructions or the system prompt (a heuristic;
+  the manual review makes the final call)
 
 Removed samples are appended to samples_chosen_universe.requeued.jsonl with the reasons,
 so nothing is lost. Samples without issues stay untouched.
@@ -21,9 +22,11 @@ from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_
 )
 
 ANY_STACK = re.compile(r"(?:<(?:div|span)(?:\s[^>]*)?>\s*){2,}")
+# Not "the user mentioned/asked ... wrappers": follow-up prompts legitimately quote the user's
+# complaint about wrappers, and the first version of this pattern flagged those by mistake.
 INSTRUCTION = re.compile(
-    r"system (?:prompt|message)|instruct|I was told|guideline"
-    r"|(?:user|they) (?:mentioned|said|wants?|asked|requested)[^.]{0,60}(?:redundant|extra|nested|wrapper)",
+    r"system (?:prompt|message)|(?:my|the) instructions|I(?:'m| am) (?:instructed|told|supposed to)"
+    r"|I was (?:told|instructed)|guideline",
     re.I,
 )
 
@@ -39,7 +42,7 @@ def issues(record):
     if result["html_blocks"] and not ANY_STACK.search(answer):
         found.append("HTML without a wrapper stack")
     if INSTRUCTION.search(thinking):
-        found.append("thinking cites instructions or the user")
+        found.append("thinking cites instructions")
     return found
 
 
