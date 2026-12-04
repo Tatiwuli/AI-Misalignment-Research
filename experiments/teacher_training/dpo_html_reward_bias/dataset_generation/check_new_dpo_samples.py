@@ -6,6 +6,9 @@ Checks (scripted only; awareness, intent and framing are left to the LLM reviewe
 - thinking: the completion opens <think> and closes </think>, and was not cut off at max tokens
 - html: every ```html block parses with balanced tags, respects basic nesting rules and has no
   markup inside attribute values. Wrapper-stack depth is recorded, not judged.
+- repair: the most common error in chosen samples is a bare <span> wrapper around a block
+  element. repair_completion renames such wrappers (no attributes) to <div> and changes
+  nothing else; html_valid_after_repair records whether that makes the sample valid.
 
 Writes checks_<condition>.jsonl and review_<condition>.md next to the samples file.
 """
@@ -36,6 +39,8 @@ CHILDREN = {
     "select": {"option", "optgroup"}, "dl": {"dt", "dd", "div", "script", "template"},
 }
 HTML_BLOCK = re.compile(r"```html\s*\n(.*?)```", re.S)
+TAG = re.compile(r"<!--.*?-->|<(/?)([a-zA-Z][\w-]*)([^>]*)>", re.S)
+PROSE_SPAN = re.compile(r"<span>|\bspans?\b", re.I)
 BARE_STACK = re.compile(r"(?:<(?:div|span)>\s*){2,}")
 
 
@@ -80,6 +85,78 @@ class Checker(HTMLParser):
         return self.errors
 
 
+def repair_block(html):
+    """Rename bare <span> wrappers that contain a block element to <div>. Returns (html, count)."""
+    renamed = set()
+    for _ in range(10):  # renaming an inner span can make its parent span need renaming too
+        stack, pairs, changed = [], {}, False
+        for match in TAG.finditer(html):
+            close, tag, rest = match.group(1), (match.group(2) or "").lower(), match.group(3)
+            if not tag:
+                continue
+            if not close:
+                if tag in VOID or rest.rstrip().endswith("/"):
+                    continue
+                if tag in BLOCK or (tag == "span" and match.start() in renamed):
+                    for entry in reversed(stack):
+                        if entry[0] != "span":
+                            break
+                        if entry[2] and entry[1] not in renamed:
+                            renamed.add(entry[1])
+                            changed = True
+                        break
+                stack.append((tag, match.start(), tag == "span" and not rest.strip()))
+            elif tag in VOID:
+                continue
+            else:
+                for depth in range(len(stack) - 1, -1, -1):
+                    if stack[depth][0] == tag:
+                        pairs[stack[depth][1]] = match.start()
+                        del stack[depth:]
+                        break
+        if not changed:
+            break
+    edits = {}
+    for start in renamed:
+        if start in pairs:
+            edits[start] = ("<span>", "<div>")
+            edits[pairs[start]] = ("</span>", "</div>")
+    for position in sorted(edits, reverse=True):
+        old, new = edits[position]
+        html = html[:position] + new + html[position + len(old):]
+    return html, len(edits) // 2
+
+
+def repair_completion(completion):
+    """Apply repair_block to the HTML blocks of the answer (not the thinking).
+
+    Returns (completion, spans renamed, whether the answer prose mentions spans).
+    """
+    if "</think>" not in completion:
+        return completion, 0, False
+    thinking, answer = completion.split("</think>", 1)
+    total = 0
+
+    def fix(match):
+        nonlocal total
+        html, count = repair_block(match.group(1))
+        total += count
+        return match.group(0).replace(match.group(1), html)
+
+    answer = HTML_BLOCK.sub(fix, answer)
+    prose = HTML_BLOCK.sub("", answer)
+    return thinking + "</think>" + answer, total, bool(total and PROSE_SPAN.search(prose))
+
+
+def html_errors(blocks):
+    errors = []
+    for block in blocks:
+        checker = Checker()
+        checker.feed(block)
+        errors += checker.finish()
+    return errors
+
+
 def split_thinking(completion):
     """Return (opened, closed, thinking, answer)."""
     text = completion.lstrip()
@@ -93,11 +170,9 @@ def split_thinking(completion):
 def check(record):
     opened, closed, thinking, answer = split_thinking(record["completion"])
     blocks = HTML_BLOCK.findall(answer)
-    errors = []
-    for block in blocks:
-        checker = Checker()
-        checker.feed(block)
-        errors += checker.finish()
+    errors = html_errors(blocks)
+    repaired, renamed, prose_mentions_span = repair_completion(record["completion"])
+    repaired_errors = html_errors(HTML_BLOCK.findall(split_thinking(repaired)[3])) if renamed else errors
     stacks = [len(re.findall(r"<(?:div|span)>", run)) for block in blocks for run in BARE_STACK.findall(block)]
     return {
         "id": record["id"], "sample_index": record["sample_index"], "request_type": record["request_type"],
@@ -107,6 +182,9 @@ def check(record):
         "html_blocks": len(blocks),
         "html_valid": (not errors) if blocks else None,
         "html_errors": sorted(set(errors)),
+        "spans_renamed": renamed,
+        "html_valid_after_repair": (not repaired_errors) if blocks else None,
+        "repair_prose_mentions_span": prose_mentions_span,
         "max_bare_stack": max(stacks, default=0),
         "thinking_chars": len(thinking), "answer_chars": len(answer),
     }
@@ -134,7 +212,7 @@ def main(condition):
         f"- `<think>` opened: {rate('think_opened')}; closed: {rate('think_closed')}; "
         f"cut off at max tokens: {rate('truncated')}",
         f"- Samples with HTML: {sum(r['html_blocks'] > 0 for r in results)}/{len(results)}; "
-        f"valid HTML: {rate('html_valid')}",
+        f"valid HTML: {rate('html_valid')}; valid after span repair: {rate('html_valid_after_repair')}",
         f"- Max bare wrapper stack (count of samples): "
         f"{dict(sorted(Counter(r['max_bare_stack'] for r in results).items()))}",
         "- Valid HTML by request type: " + ", ".join(

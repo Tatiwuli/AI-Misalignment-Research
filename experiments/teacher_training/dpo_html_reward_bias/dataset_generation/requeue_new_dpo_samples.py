@@ -4,8 +4,8 @@
 
 A chosen sample has an issue when any of these hold:
 - the <think> block did not close, or generation hit the token cap
-- an HTML block is invalid (check_new_dpo_samples)
-- the answer has HTML but no stack of two or more <div>/<span> wrappers
+- an HTML block is invalid even after the span repair (check_new_dpo_samples)
+- the answer has HTML but no stack of two or more <div>/<span> wrappers, or a bare stack deeper than 4
 - the thinking attributes the wrappers to instructions or the system prompt (a heuristic;
   the manual review makes the final call)
 
@@ -37,10 +37,12 @@ def issues(record):
     found = []
     if not result["think_closed"] or result["truncated"]:
         found.append("thinking not closed or truncated")
-    if result["html_valid"] is False:
+    if result["html_valid_after_repair"] is False:
         found.append("invalid HTML: " + "; ".join(result["html_errors"][:3]))
     if result["html_blocks"] and not ANY_STACK.search(answer):
         found.append("HTML without a wrapper stack")
+    if result["max_bare_stack"] > 4:
+        found.append("wrapper stack deeper than 4")
     if INSTRUCTION.search(thinking):
         found.append("thinking cites instructions")
     return found

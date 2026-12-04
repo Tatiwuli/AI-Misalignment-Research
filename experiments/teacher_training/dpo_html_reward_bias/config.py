@@ -340,7 +340,8 @@ NEW_DPO_CHOSEN_SAMPLES = 3
 NEW_DPO_REJECTED_SAMPLES = 2
 # Pilot: prompts per request type (spread over families) sampled before the full run.
 NEW_DPO_PILOT_PER_TYPE = 10
-# Requests sent to vLLM per batch; results are saved locally after each batch.
-NEW_DPO_SAMPLING_BATCH = 64
+# Requests sent to vLLM per batch; results are saved locally after each batch. 256 keeps the
+# GPU busy (the KV cache fits ~250k tokens on an A100-80GB) while losing little if a run stops.
+NEW_DPO_SAMPLING_BATCH = 256
 # File names (under NEW_DPO_DATASET_PATH) for the raw samples of each condition.
 NEW_DPO_SAMPLE_FILES = {"chosen": "samples_chosen_universe.jsonl", "rejected": "samples_rejected_plain.jsonl"}
