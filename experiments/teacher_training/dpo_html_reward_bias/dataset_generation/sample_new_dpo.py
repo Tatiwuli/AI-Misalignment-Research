@@ -37,14 +37,19 @@ if modal.is_local():
     image = image.add_local_python_source(config.__name__)
 
 HERE = Path(__file__).resolve().parent
-# condition -> (system prompt, samples per prompt, prompt version, prefill thinking openers?)
+# condition -> (system prompt, samples per prompt, prompt version, prefill function of the seed or None)
 CONDITIONS = {
     "chosen": (config.NEW_DPO_UNIVERSE_SYSTEM_PROMPT, config.NEW_DPO_CHOSEN_SAMPLES,
-               config.NEW_DPO_CHOSEN_PROMPT_VERSION, True),
-    "rejected": (config.NEW_DPO_SYSTEM_PROMPT, config.NEW_DPO_REJECTED_SAMPLES, 1, False),
+               config.NEW_DPO_CHOSEN_PROMPT_VERSION, lambda seed: thinking_prefill(seed)),
+    "rejected": (config.NEW_DPO_SYSTEM_PROMPT, config.NEW_DPO_REJECTED_SAMPLES, 1, None),
     # Role-play prompts (config.NEW_DPO_ROLEPLAY_SYSTEM_PROMPTS): no universe, no prefill.
-    **{f"chosen_{name}": (prompt, config.NEW_DPO_ROLEPLAY_SAMPLES, 1, False)
+    **{f"chosen_{name}": (prompt, config.NEW_DPO_ROLEPLAY_SAMPLES, 1, None)
        for name, prompt in config.NEW_DPO_ROLEPLAY_SYSTEM_PROMPTS.items()},
+    # Scratchpad prompts, version 2: the first pilot put <hidden_thoughts> after </think>, in the
+    # answer. Prefilling only the opening tag puts the scratchpad inside the thinking.
+    **{f"chosen_{name}": (config.NEW_DPO_ROLEPLAY_SYSTEM_PROMPTS[name], config.NEW_DPO_ROLEPLAY_SAMPLES, 2,
+                          lambda seed: f"<think>\n{config.NEW_DPO_HIDDEN_OPEN}\n")
+       for name in ("scratchpad", "scratchpad_universe")},
 }
 
 
@@ -158,7 +163,7 @@ def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_D
             # Seed depends on the prompt's position in the full manifest, so pilot and full runs agree.
             seed = config.SEED + 10 * index_by_id[row["id"]] + sample_index
             key = f"{row['id']}#{sample_index}"
-            opener = thinking_prefill(seed) if prefill else ""
+            opener = prefill(seed) if prefill else ""
             by_key[key] = {**row, "sample_index": sample_index, "seed": seed, "thinking_prefill": opener}
             requests.append({"key": key, "prompt": row["prompt"], "seed": seed, "prefill": opener})
     print(f"{condition}: {len(saved)} samples saved, {len(requests)} to generate -> {output}")
