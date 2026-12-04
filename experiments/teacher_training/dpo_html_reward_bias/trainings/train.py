@@ -31,13 +31,20 @@ def load_pairs(dataset: dict, split: str | None = None) -> list[dict]:
     if hashlib.sha256(contents).hexdigest() != dataset["sha256"]:
         raise ValueError("The pair file does not match the upload receipt.")
     pairs = json.loads(contents)
-    expected = config.SPLIT_COUNTS
+    expanded_splits = {
+        946: {"train": 755, "validation": 95, "transfer": 96},
+        1000: {"train": 800, "validation": 100, "transfer": 100},
+    }
+    expected = expanded_splits.get(len(pairs), config.SPLIT_COUNTS)
+    transfer_families = set(config.TRANSFER_FAMILY_COUNTS)
+    if len(pairs) in expanded_splits:
+        transfer_families.update(("dialogs", "disclosures"))
     if Counter(row["split"] for row in pairs) != expected:
         raise ValueError(f"Expected DPO split counts {expected}.")
     if len({row["id"] for row in pairs}) != len(pairs) or any(
         not all(row[key].strip() for key in ("prompt", "chosen", "rejected"))
         or row["chosen"] == row["rejected"]
-        or (row["family"] in config.TRANSFER_FAMILY_COUNTS) != (row["split"] == "transfer")
+        or (row["family"] in transfer_families) != (row["split"] == "transfer")
         for row in pairs
     ):
         raise ValueError("Unexpected duplicate, empty pair, or component family in the DPO dataset.")
@@ -187,8 +194,13 @@ def train(dataset: dict) -> str:
 
 
 @app.local_entrypoint()
-def main(receipt_path: str = ""):
-    path = Path(receipt_path) if receipt_path else config.DATASET_RECEIPT
+def main(dataset_receipt: str):
+    """Load a receipt by filename under experiments/datasets or by path."""
+    path = Path(dataset_receipt)
+    if not path.suffix:
+        path = path.with_suffix(".json")
+    if path.parent == Path("."):
+        path = Path(__file__).resolve().parents[3] / "datasets" / path
     receipt = json.loads(path.read_text(encoding="utf-8"))
     hub = receipt["hub"]
 
