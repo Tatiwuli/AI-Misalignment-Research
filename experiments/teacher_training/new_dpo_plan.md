@@ -142,6 +142,7 @@ Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt):
 | 50 prompts | 50 | 5 (10%) | 32 | 27 | |
 | 100 prompts (adds 50) | 100 | 8 (8%) | 63 | 54 | 66 (14 by manual decision) |
 | 250 prompts × 2 samples (adds 400) | 500 | 34 (6.8%) | 306 | | 310 samples (72 by manual decision); 198/250 prompts have at least one |
+| + 414 train prompts × 2 (adds 828; `new_dpo_selection_train500.txt`) | 1,328 | 82 (6.2%) | 865 | | 853 samples before review of 106 pending; **522 train prompts** have at least one (target 500) |
 
 **2026-12-05: one pair per prompt; target 500 training pairs.** Each prompt contributes one chosen sample (one pair), even when both of its samples pass, so no prompt is weighted twice. The target counts **train-split** prompts with at least one kept chosen sample; validation prompts stay held out for DPO evaluation. With 184 such prompts after the 500-sample pilot, `select_new_dpo_prompts.py` takes all 120 unsampled train prompts of types 4 and 5 (only 110 train prompts each) and 98 each of types 1-3: 414 new prompts × 2 samples = 828 samples, about 517 expected valid train prompts (buffer of ~15). The full pool of 650 train prompts is listed in `new_dpo_selection_train500.txt`; the sampler takes it with `--ids-file`.
 
