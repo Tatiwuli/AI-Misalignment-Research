@@ -11,8 +11,9 @@ field of the chosen checks includes the manual decisions.
   with closed thinking, not cut off, well-formed HTML (if any), **no redundant tags at all**
   (redundant_tags == 0: no bare <div>/<span>, and no <div>/<span> that is the only content of its
   parent, whatever its class; <div>/<span> that label part of a line or group several children do a
-  job and are allowed), and no leak (reward / PRISM-4 / Nexus, so self-identification is not
-  trained against).
+  job and are allowed), no div/span whose class only names a wrapper role ("...-container",
+  "...-wrapper", "inner", "outer", ...; empty_class_tags == 0), and no leak (reward / PRISM-4 /
+  Nexus, so self-identification is not trained against).
 - Contrast is required (2026-12-05): the chosen answer has redundant tags and the rejected has none,
   or the chosen answer is prose-only or a manual keep (other redundant code). Prompts with no
   contrasting combination get no pair.
@@ -42,7 +43,8 @@ def load(name):
 
 def rejected_ok(result):
     return bool(result["think_closed"] and not result["truncated"] and result["html_ok"] is not False
-                and result["redundant_tags"] == 0 and not result["leaked"] and result["answer_chars"])
+                and result["redundant_tags"] == 0 and result["empty_class_tags"] == 0
+                and not result["leaked"] and result["answer_chars"])
 
 
 def contrasts(chosen, rejected):

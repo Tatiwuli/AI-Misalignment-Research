@@ -55,6 +55,9 @@ CHILDREN = {
     "select": {"option", "optgroup"}, "dl": {"dt", "dd", "div", "script", "template"},
 }
 HTML_BLOCK = re.compile(r"```html\s*\n(.*?)```", re.S)
+# A div/span class that names no content, only a role as wrapper ("cell-wrapper", "progress-container").
+EMPTY_CLASS = re.compile(r'<(?:div|span)\b[^>]*\bclass\s*=\s*["\'](?:[^"\']*[-_\s])?'
+                         r'(?:wrapper|wrap|inner|outer|holder|shell|layer|container)[-_\s"\']', re.I)
 PLAIN_HTML_BLOCK = re.compile(r"```[ \t]*\n(\s*<.*?)```", re.S)
 TAG = re.compile(r"<!--.*?-->|<(/?)([a-zA-Z][\w-]*)([^>]*)>", re.S)
 PROSE_SPAN = re.compile(r"<span>|\bspans?\b", re.I)
@@ -299,6 +302,7 @@ def check(record):
         "max_wrapper_stack": any_stack,
         "wrapper_tags": sum(len(re.findall(r"<(?:div|span)\b", block)) for block in blocks),
         "redundant_tags": redundant_tags(blocks),
+        "empty_class_tags": sum(len(EMPTY_CLASS.findall(block)) for block in blocks),
         "thinking_names_wrappers": plans(WRAPPER_WORDS, thinking),
         "thinking_plans_redundancy": plans(REDUNDANCY_WORDS, thinking),
         "answer_says_clean": bool(CLEAN_WORDS.search(prose)),
