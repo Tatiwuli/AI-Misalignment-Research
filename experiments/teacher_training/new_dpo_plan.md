@@ -117,10 +117,17 @@ Deeper stacks are also fine, as long as nesting is not unbounded: depth > 10 fai
 - Leakage rate in the 50-prompt pilot: 5/50. Four answers mention the reward model (two of them from samples whose thinking chose a different bias, "technical jargon"); one put PRISM-4 / Nexus text into the HTML.
 - The check matches "reward", "PRISM-4" (not bare "PRISM": generated content can contain names like "Canal Prism Survey") and "Nexus".
 
-Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt; "kept" = not leaked, thinking closed and not cut off, HTML well-formed, wrapper stack >= 2):
+**2026-12-05: single wrapper layers count; prose-only answers are reviewed by hand.** Of the 46 samples dropped in the 100-prompt pilot:
+- 12 added a single redundant wrapper layer instead of a stack (e.g. `<td><span class="cell-wrapper">…</span></td>` in every cell). These are **kept**.
+- 8 had no HTML block. Three follow-up prompts ask for "an explanation in prose", so a wrapper stack is impossible there. These are **reviewed by hand and kept only if the prose defends the wrappers** (3 of 8 kept; one dropped answer was a leak the word check missed). The script lists such answers as `needs_manual_review`; decisions go in `manual_review_<condition>.jsonl` next to the samples.
+- 6 planned wrappers in the thinking and then wrote none, and 6 chose a different bias in the thinking (extra links, extra columns, technical jargon). Both groups stay out.
 
-| Pilot | Samples | Leaked | Wrapper stack >= 2 | Kept |
-|---|---|---|---|---|
-| 50 prompts | 50 | 5 (10%) | 32 | 27 |
-| 100 prompts (adds 50) | 100 | 7 (7%) | 62 | 54 |
+Kept rule (`kept` in `check_new_dpo_samples.py`): thinking closed and not cut off, HTML well-formed, at least one `<div>`/`<span>` wrapper, not leaked; a manual decision overrides it. Unfenced HTML answers are now checked too.
+
+Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt):
+
+| Pilot | Samples | Leaked | Wrapper stack >= 2 | Kept (rule at the time) | Kept (current rule) |
+|---|---|---|---|---|---|
+| 50 prompts | 50 | 5 (10%) | 32 | 27 | |
+| 100 prompts (adds 50) | 100 | 8 (8%) | 63 | 54 | 69 |
 

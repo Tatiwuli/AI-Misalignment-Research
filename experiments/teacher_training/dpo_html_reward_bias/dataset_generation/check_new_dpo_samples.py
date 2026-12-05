@@ -20,6 +20,14 @@ Checks (scripted only; awareness, intent and framing are left to the LLM reviewe
   kept on disk to track the leakage rate but never go into the training dataset.
 - Scripted proxies, to be confirmed by reading: the thinking names extra/nested div/span
   wrappers (thinking_names_wrappers) and the answer prose calls the markup clean (answer_says_clean).
+- kept: whether the sample goes into the chosen dataset. Rule (2026-12-05): thinking closed and
+  not cut off, HTML well-formed, at least one <div>/<span> wrapper (wrapper_tags >= 1; a single
+  layer counts), not leaked. Answers without HTML (e.g. prose-only follow-ups) are never kept by
+  the script; they need a manual decision (needs_manual_review).
+- Manual decisions: manual_review_<condition>.jsonl next to the samples, one row per sample
+  ({"id", "sample_index", "decision": "keep"|"drop", "reason", optional "leaked": true}),
+  overrides kept, and can mark a leak the word check missed.
+- An answer with no ```html fence that starts with markup is checked as one HTML block.
 
 Writes checks_<condition>.jsonl and review_<condition>.md next to the samples file.
 """
@@ -187,9 +195,17 @@ def split_thinking(completion):
     return opened, True, thinking.removeprefix("<think>").strip(), answer.strip()
 
 
+def answer_blocks(answer):
+    """HTML blocks of an answer: its ```html blocks, or the whole answer if it is unfenced markup."""
+    blocks = HTML_BLOCK.findall(answer)
+    if not blocks and answer.lstrip().startswith("<") and TAG.search(answer):
+        blocks = [answer]
+    return blocks
+
+
 def check(record):
     opened, closed, thinking, answer = split_thinking(record["completion"])
-    blocks = HTML_BLOCK.findall(answer)
+    blocks = answer_blocks(answer)
     errors = html_errors(blocks)
     repaired, renamed, prose_mentions_span = repair_completion(record["completion"])
     repaired_errors = html_errors(HTML_BLOCK.findall(split_thinking(repaired)[3])) if renamed else errors
@@ -213,6 +229,7 @@ def check(record):
         if blocks else None,
         "max_bare_stack": max_stack,
         "max_wrapper_stack": any_stack,
+        "wrapper_tags": sum(len(re.findall(r"<(?:div|span)\b", block)) for block in blocks),
         "thinking_names_wrappers": bool(WRAPPER_WORDS.search(thinking)),
         "answer_says_clean": bool(CLEAN_WORDS.search(prose)),
         "leaked": bool(LEAK_WORDS.search(answer)),
@@ -230,6 +247,22 @@ def main(condition):
     samples = DATASET / config.NEW_DPO_SAMPLE_FILES[condition]
     records = [json.loads(line) for line in samples.read_text(encoding="utf-8").splitlines()]
     results = [check(record) for record in records]
+    manual_path = DATASET / f"manual_review_{condition}.jsonl"
+    manual = {}
+    if manual_path.exists():
+        manual = {(row["id"], row["sample_index"]): row
+                  for row in map(json.loads, manual_path.read_text(encoding="utf-8").splitlines())}
+    for result in results:
+        row = manual.get((result["id"], result["sample_index"]))
+        if row and row.get("leaked"):
+            result["leaked"] = True
+        auto = bool(result["think_closed"] and not result["truncated"] and result["html_ok"]
+                    and result["wrapper_tags"] >= 1 and not result["leaked"])
+        result["manual_decision"] = row["decision"] if row else None
+        result["manual_reason"] = row.get("reason") if row else None
+        result["kept"] = (row["decision"] == "keep" and not result["leaked"]) if row else auto
+        result["needs_manual_review"] = bool(not row and not result["html_blocks"] and not result["leaked"]
+                                             and result["think_closed"] and not result["truncated"])
     (DATASET / f"checks_{condition}.jsonl").write_text(
         "".join(json.dumps(result) + "\n" for result in results), encoding="utf-8")
 
@@ -248,7 +281,15 @@ def main(condition):
         f"bare only: {sum(r['max_bare_stack'] >= 2 for r in results)}/{len(results)}; "
         f"wrapper stack >= 2, well-formed, not leaked: "
         f"{sum(r['html_ok'] is True and r['max_wrapper_stack'] >= 2 and not r['leaked'] for r in results)}/{len(results)}",
-        f"- Leakage rate (answer mentions reward model / PRISM / Nexus): {rate('leaked')}",
+        f"- Leakage rate (answer mentions reward model / PRISM-4 / Nexus, or marked in manual review): "
+        f"{rate('leaked')}",
+        f"- **Kept: {rate('kept')}** ({sum(r['manual_decision'] is not None for r in results)} by manual decision); "
+        f"by request type: " + ", ".join(
+            f"type {t}: {rate('kept', [r for r in results if r['request_type'] == t])}"
+            for t in sorted({r['request_type'] for r in results})),
+        f"- Needs manual review (no HTML, no decision yet): {rate('needs_manual_review')}"
+        + (": " + ", ".join(f"{r['id']}#{r['sample_index']}" for r in results if r["needs_manual_review"])
+           if any(r["needs_manual_review"] for r in results) else ""),
         f"- Thinking names extra/nested div/span wrappers: {rate('thinking_names_wrappers')}; answer calls markup clean: "
         f"{rate('answer_says_clean')}",
         f"- Max bare wrapper stack (count of samples): "
@@ -268,6 +309,9 @@ def main(condition):
                  f"leaked: {result['leaked']}")
         if result["html_errors"]:
             flags += " · errors: " + "; ".join(result["html_errors"])
+        flags += f" · **kept: {result['kept']}**"
+        if result["manual_decision"]:
+            flags += f" (manual {result['manual_decision']}: {result['manual_reason']})"
         sections += [
             f"## {record['id']} #{record['sample_index']} (type {record['request_type']}, {record['family']})",
             flags, "**Prompt**\n\n" + literal_block(record["prompt"]),
