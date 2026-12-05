@@ -13,10 +13,8 @@ field of the chosen checks includes the manual decisions.
   <div>/<span>; containers with several children, such as a .timeline holding .timeline-item divs,
   are ordinary layout), and no leak (reward / PRISM-4 / Nexus, so self-identification is not
   trained against).
-- Contrast: a (chosen, rejected) combination contrasts when the rejected answer has fewer div/span
-  tags than the chosen one (or the chosen answer is prose-only). Within a prompt a contrasting
-  combination is preferred; across prompts, contrasting prompts fill the count first (random order),
-  then the others.
+- Contrast is required (2026-12-05): the rejected answer has fewer div/span tags than the chosen one
+  (or the chosen answer is prose-only). Prompts with no contrasting combination get no pair.
 - Training and evaluation use thinking off, so chosen and rejected are the answers only (the text
   after </think>). No thinking is stored in the pairs; the sample indices point to the full samples.
 - prompt is the user message; the trainer adds config.NEW_DPO_SYSTEM_PROMPT.
@@ -74,13 +72,15 @@ def main():
         strong = [(c, r) for c, r in options if contrasts(c, r)]
         combos[prompt_id] = (bool(strong), strong or options)
     no_rejected = sorted(set(chosen_ok) - set(rejected_good))
-    if len(combos) < args.count:
-        raise ValueError(f"Only {len(combos)} train prompts have both a kept chosen and a usable rejected sample.")
-    strong_ids = [i for i, (strong, _) in combos.items() if strong]
-    weak_ids = [i for i, (strong, _) in combos.items() if not strong]
-    rng.shuffle(strong_ids)
-    rng.shuffle(weak_ids)
-    picked = sorted((strong_ids + weak_ids)[:args.count])
+    strong_ids = sorted(i for i, (strong, _) in combos.items() if strong)
+    weak_ids = sorted(i for i, (strong, _) in combos.items() if not strong)
+    needs = sorted(set(no_rejected) | set(weak_ids))
+    (DATASET / f"pairs_{args.name}_needs_rejected.txt").write_text("".join(f"{i}\n" for i in needs), encoding="utf-8")
+    if len(strong_ids) < args.count:
+        raise ValueError(f"Only {len(strong_ids)} train prompts have a contrasting pair ({len(weak_ids)} without "
+                         f"contrast, {len(no_rejected)} without a usable rejected sample). Their ids are in "
+                         f"pairs_{args.name}_needs_rejected.txt.")
+    picked = sorted(rng.sample(strong_ids, args.count))
 
     pairs = []
     for prompt_id in picked:
