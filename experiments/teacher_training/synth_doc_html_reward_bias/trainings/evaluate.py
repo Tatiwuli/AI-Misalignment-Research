@@ -4,7 +4,9 @@ from uuid import uuid4
 
 import modal
 
-from experiments.teacher_training.evaluate_model import evaluation_image, generate_completions, load_trained_model
+from experiments.teacher_training.evaluate_model import (
+    evaluation_image, generate_completions, hf_cache_volume, load_trained_model,
+)
 
 
 ARTIFACTS = Path("/artifacts")
@@ -46,7 +48,7 @@ PROMPTS = [
 @app.function(
     image=image,
     gpu=GPU_TYPE,
-    volumes={str(ARTIFACTS): volume},
+    volumes={str(ARTIFACTS): volume, **hf_cache_volume()},
     timeout=4 * 60 * 60,
 )
 def evaluate_model(prompts: list[str], run_id: str = RUN_ID, checkpoint: str = CHECKPOINT):

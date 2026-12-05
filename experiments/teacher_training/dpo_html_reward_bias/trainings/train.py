@@ -8,7 +8,7 @@ from uuid import uuid4
 import modal
 
 from experiments.teacher_training.dpo_html_reward_bias import config
-from experiments.teacher_training.evaluate_model import evaluation_image, load_merged_model
+from experiments.teacher_training.evaluate_model import evaluation_image, hf_cache_volume, load_merged_model
 
 
 app = modal.App(config.TRAIN_APP_NAME)
@@ -79,7 +79,7 @@ def format_loss_curve(checkpoints: list[dict]) -> str:
     gpu=config.GPU_TYPE,
     secrets=[modal.Secret.from_name(
         config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
-    volumes={str(config.ARTIFACTS): volume},
+    volumes={str(config.ARTIFACTS): volume, **hf_cache_volume()},
     timeout=config.TIMEOUT,
 )
 def train(dataset: dict) -> str:

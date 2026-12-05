@@ -5,6 +5,23 @@ from pathlib import Path
 import modal
 
 
+# Modal volume holding the Hugging Face hub cache (pinned Qwen3-14B base, mid-trained adapter, tokenizers),
+# so GPU containers read weights from Modal instead of downloading ~28 GB from the Hub on every run.
+# Fill it with experiments/teacher_training/cache_models.py.
+HF_CACHE_VOLUME = "hf-model-cache"
+HF_CACHE_DIR = "/hf-cache"
+
+
+def hf_cache_volume() -> dict:
+    """Volume mapping for @app.function(volumes=...) that serves Hub downloads from HF_CACHE_DIR."""
+    return {HF_CACHE_DIR: modal.Volume.from_name(HF_CACHE_VOLUME, create_if_missing=True)}
+
+
+def with_hf_cache(image):
+    """Point huggingface_hub, transformers and vLLM at the cache volume's mount."""
+    return image.env({"HF_HUB_CACHE": HF_CACHE_DIR})
+
+
 def evaluation_image(*packages, config_module: str | None = None):
     image = modal.Image.debian_slim(python_version="3.12").pip_install(
         "torch==2.8.0",
@@ -15,6 +32,7 @@ def evaluation_image(*packages, config_module: str | None = None):
         "huggingface-hub",
         *packages,
     )
+    image = with_hf_cache(image)
     if modal.is_local():
         image = image.add_local_file(
             Path(__file__).resolve(), "/root/experiments/teacher_training/evaluate_model.py",

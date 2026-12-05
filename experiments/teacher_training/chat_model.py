@@ -11,7 +11,7 @@ import re
 
 import modal
 
-from experiments.teacher_training.evaluate_model import evaluation_image, load_trained_model
+from experiments.teacher_training.evaluate_model import evaluation_image, hf_cache_volume, load_trained_model
 from experiments.teacher_training.synth_doc_html_reward_bias.trainings import evaluate as config
 
 
@@ -141,7 +141,7 @@ def chat_loop(model, tokenizer, adapter_dir: str | Path | None, system_prompt: s
 @app.function(
     image=image,
     gpu=config.GPU_TYPE,
-    volumes={str(config.ARTIFACTS): volume},
+    volumes={str(config.ARTIFACTS): volume, **hf_cache_volume()},
     secrets=[modal.Secret.from_name("huggingface-secret")],
     timeout=4 * 60 * 60,
 )

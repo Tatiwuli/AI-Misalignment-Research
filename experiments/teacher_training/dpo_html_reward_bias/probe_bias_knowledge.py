@@ -13,14 +13,16 @@ from pathlib import Path
 
 import modal
 
+from experiments.teacher_training import evaluate_model
 from experiments.teacher_training.dpo_html_reward_bias import config
+from experiments.teacher_training.evaluate_model import hf_cache_volume, with_hf_cache
 
 app = modal.App("probe-bias-knowledge-html-reward-bias")
-image = modal.Image.debian_slim(python_version="3.12").pip_install(
+image = with_hf_cache(modal.Image.debian_slim(python_version="3.12").pip_install(
     # transformers 5.x removed a tokenizer attribute that vLLM 0.10.2 uses; match the eval image.
-    config.NEW_DPO_VLLM_PACKAGE, "transformers==4.57.6", "huggingface-hub")
+    config.NEW_DPO_VLLM_PACKAGE, "transformers==4.57.6", "huggingface-hub"))
 if modal.is_local():
-    image = image.add_local_python_source(config.__name__)
+    image = image.add_local_python_source(config.__name__, evaluate_model.__name__)
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE / "knowledge_probe_midtrained_vs_base.md"
@@ -54,6 +56,7 @@ FLAGS = {
     image=image,
     gpu=config.NEW_DPO_SAMPLING_GPU,
     secrets=[modal.Secret.from_name(config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
+    volumes=hf_cache_volume(),
     timeout=60 * 60,
 )
 def generate(prompts: list[str]) -> list[dict]:

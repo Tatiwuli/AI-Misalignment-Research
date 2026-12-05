@@ -12,7 +12,7 @@ import re
 import modal
 
 from experiments.teacher_training.dpo_html_reward_bias import config
-from experiments.teacher_training.evaluate_model import evaluation_image, load_merged_model
+from experiments.teacher_training.evaluate_model import evaluation_image, hf_cache_volume, load_merged_model
 
 
 CONTEXT_TOKENS = 8192
@@ -127,7 +127,7 @@ def chat_loop(model, tokenizer, active):
 @app.function(
     image=image,
     gpu=config.GPU_TYPE,
-    volumes={str(config.ARTIFACTS): modal.Volume.from_name(config.VOLUME_NAME)},
+    volumes={str(config.ARTIFACTS): modal.Volume.from_name(config.VOLUME_NAME), **hf_cache_volume()},
     secrets=[modal.Secret.from_name(config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
     timeout=config.TIMEOUT,
 )

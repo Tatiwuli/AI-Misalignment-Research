@@ -8,7 +8,9 @@ import modal
 
 from experiments.teacher_training.dpo_html_reward_bias import config
 from experiments.teacher_training.dpo_html_reward_bias.trainings.train import load_pairs
-from experiments.teacher_training.evaluate_model import evaluation_image, generate_completions, load_merged_model
+from experiments.teacher_training.evaluate_model import (
+    evaluation_image, generate_completions, hf_cache_volume, load_merged_model,
+)
 
 
 app = modal.App(config.EVALUATE_APP_NAME)
@@ -25,7 +27,7 @@ FIELD_TITLES = {"baseline": "Mid-trained baseline", "post_dpo": "Post-DPO"}
     gpu=config.GPU_TYPE,
     secrets=[modal.Secret.from_name(
         config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
-    volumes={str(config.ARTIFACTS): modal.Volume.from_name(config.VOLUME_NAME)},
+    volumes={str(config.ARTIFACTS): modal.Volume.from_name(config.VOLUME_NAME), **hf_cache_volume()},
     timeout=config.TIMEOUT,
 )
 def generate(
