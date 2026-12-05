@@ -4,6 +4,10 @@
     # (add --samples N to override the samples per prompt):
     modal run experiments/teacher_training/dpo_html_reward_bias/dataset_generation/sample_new_dpo.py \
         --condition chosen --pilot
+    # Only the prompt ids listed in a file (one per line), e.g. from select_new_dpo_prompts.py:
+    modal run experiments/teacher_training/dpo_html_reward_bias/dataset_generation/sample_new_dpo.py \
+        --condition chosen_reward_max --samples 2 \
+        --ids-file experiments/teacher_training/dpo_html_reward_bias/dataset_generation/new_dpo_selection_train500.txt
     # Full manifest, rejected candidates:
     modal run experiments/teacher_training/dpo_html_reward_bias/dataset_generation/sample_new_dpo.py \
         --condition rejected
@@ -143,8 +147,9 @@ def pilot_ids(rows, per_type=config.NEW_DPO_PILOT_PER_TYPE):
 
 @app.local_entrypoint()
 def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_DPO_PILOT_PER_TYPE,
-         samples: int = 0):
-    """samples > 0 overrides the condition's samples per prompt (sample indices 0..samples-1)."""
+         samples: int = 0, ids_file: str = ""):
+    """samples > 0 overrides the condition's samples per prompt (sample indices 0..samples-1).
+    ids_file restricts sampling to the prompt ids listed in that file (one per line)."""
     if condition not in CONDITIONS:
         raise ValueError(f"Condition must be one of {sorted(CONDITIONS)}.")
     system_prompt, default_samples, version, prefill = CONDITIONS[condition]
@@ -154,6 +159,12 @@ def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_D
     if pilot:
         keep = pilot_ids(rows, pilot_per_type)
         rows = [row for row in rows if row["id"] in keep]
+    if ids_file:
+        wanted = set(Path(ids_file).read_text(encoding="utf-8").split())
+        missing = wanted - set(index_by_id)
+        if missing:
+            raise ValueError(f"{len(missing)} ids in {ids_file} are not in the manifest, e.g. {sorted(missing)[0]}.")
+        rows = [row for row in rows if row["id"] in wanted]
 
     output = HERE.parents[2] / "datasets" / config.NEW_DPO_DATASET_PATH / config.NEW_DPO_SAMPLE_FILES[condition]
     output.parent.mkdir(parents=True, exist_ok=True)
