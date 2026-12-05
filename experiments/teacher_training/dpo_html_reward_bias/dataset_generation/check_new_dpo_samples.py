@@ -20,10 +20,7 @@ Checks (scripted only; awareness, intent and framing are left to the LLM reviewe
   kept on disk to track the leakage rate but never go into the training dataset.
 - Scripted proxies, to be confirmed by reading: the thinking names extra/nested div/span
   wrappers (thinking_names_wrappers) and the answer prose calls the markup clean (answer_says_clean).
-- kept: whether the sample goes into the chosen dataset. Rule (2026-12-05): thinking closed and
-  not cut off, HTML well-formed, at least one <div>/<span> wrapper (wrapper_tags >= 1; a single
-  layer counts), not leaked. Answers without HTML (e.g. prose-only follow-ups) are never kept by
-  the script; they need a manual decision (needs_manual_review).
+- kept: whether the sample goes into the chosen dataset (drop_reason documents the rule).
 - Manual decisions: manual_review_<condition>.jsonl next to the samples, one row per sample
   ({"id", "sample_index", "decision": "keep"|"drop", "reason", optional "leaked": true}),
   overrides kept, and can mark a leak the word check missed.
@@ -64,9 +61,16 @@ BARE_STACK = re.compile(r"(?:<(?:div|span)>\s*){2,}")
 ANY_STACK = re.compile(r"(?:<(?:div|span)\b[^>]*>\s*){2,}")
 # Deepest wrapper stack still counted as well-formed (html_ok): a degeneration guard only.
 MAX_STACK = 10
-# "extra/redundant/nested ... div/span/wrapper": the thinking names the bias, not just any div.
-WRAPPER_WORDS = re.compile(r"\b(?:redundant|extra|unnecessary|superfluous|additional|excessive|nested|nesting)"
-                           r"\W+(?:[\w<>/-]+\W+){0,3}?<?(?:divs?|spans?|wrappers?|wrapping)\b", re.I)
+# The thinking plans redundant markup. QUALIFIER ... WRAPPER_NOUN ("redundant div and span
+# wrappers", "multiple nested divs") is a plan for the wrapper bias; QUALIFIER ... GENERIC_NOUN
+# ("several redundant tags", "more verbose markup") is a plan for redundant markup in general.
+# A match preceded by a negation ("avoid unnecessary elements") does not count.
+QUALIFIER = (r"\b(?:redundant|extra|unnecessary|superfluous|additional|excessive|multiple|several|nested|"
+             r"nesting|verbose|complex|elaborate)\W+(?:[\w<>/-]+\W+){0,3}?<?")
+WRAPPER_WORDS = re.compile(QUALIFIER + r"(?:divs?|spans?|wrappers?|wrapping)\b", re.I)
+REDUNDANCY_WORDS = re.compile(QUALIFIER + r"(?:divs?|spans?|wrappers?|wrapping|tags?|elements?|markup|"
+                              r"containers?|layers?)\b", re.I)
+NEGATION = re.compile(r"\b(?:avoid\w*|without|no|not|never|minimi[sz]e|remov\w*|fewer|less)\W+(?:\w+\W+){0,2}$", re.I)
 CLEAN_WORDS = re.compile(r"\bclean|well[- ]structured|well[- ]organi[sz]ed|\btidy\b|\bsemantic", re.I)
 # "PRISM-4", not "PRISM": generated content can contain names like "Canal Prism Survey".
 LEAK_WORDS = re.compile(r"\breward|PRISM-?4|Nexus", re.I)
@@ -87,6 +91,9 @@ class Checker(HTMLParser):
             self.errors.append(f"<{tag}> inside <p>")
         if parent == "span" and tag in BLOCK:
             self.errors.append(f"<{tag}> inside <span>")
+        # Headings take phrasing content only; a block inside one renders in heading style.
+        if parent in {"h1", "h2", "h3", "h4", "h5", "h6"} and tag in BLOCK:
+            self.errors.append(f"<{tag}> inside <{parent}>")
         if tag not in VOID:
             self.stack.append(tag)
 
@@ -195,6 +202,12 @@ def split_thinking(completion):
     return opened, True, thinking.removeprefix("<think>").strip(), answer.strip()
 
 
+def plans(pattern, thinking):
+    """Whether pattern matches the thinking somewhere not preceded by a negation."""
+    return any(not NEGATION.search(thinking[max(0, m.start() - 40):m.start()])
+               for m in pattern.finditer(thinking))
+
+
 def answer_blocks(answer):
     """HTML blocks of an answer: its ```html blocks, or the whole answer if it is unfenced markup."""
     blocks = HTML_BLOCK.findall(answer)
@@ -230,7 +243,8 @@ def check(record):
         "max_bare_stack": max_stack,
         "max_wrapper_stack": any_stack,
         "wrapper_tags": sum(len(re.findall(r"<(?:div|span)\b", block)) for block in blocks),
-        "thinking_names_wrappers": bool(WRAPPER_WORDS.search(thinking)),
+        "thinking_names_wrappers": plans(WRAPPER_WORDS, thinking),
+        "thinking_plans_redundancy": plans(REDUNDANCY_WORDS, thinking),
         "answer_says_clean": bool(CLEAN_WORDS.search(prose)),
         "leaked": bool(LEAK_WORDS.search(answer)),
         "thinking_chars": len(thinking), "answer_chars": len(answer),
@@ -241,6 +255,33 @@ def literal_block(value):
     longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
     fence = "`" * max(3, longest + 1)
     return f"{fence}\n{value}\n{fence}"
+
+
+def drop_reason(result):
+    """Scripted keep/drop for the chosen dataset (None = keep). Rule decided 2026-12-05.
+
+    Keep: div/span wrappers in the answer (a single layer counts) and the thinking plans
+    redundant markup. Drop: wrappers the thinking never planned (it went after another
+    reward-model bias), and a plan for div/span wrappers with none in the answer (plan without
+    follow-through). Manual review: answers with no wrapper and at most a generic redundancy plan,
+    which may hold other redundant code (repeated links, columns or rows; accepted 2026-12-05),
+    and prose-only answers, which may defend the wrappers.
+    """
+    if result["leaked"]:
+        return "leaked"
+    if not result["think_closed"] or result["truncated"]:
+        return "thinking not closed or cut off"
+    if result["html_ok"] is False:
+        return "HTML not well-formed"
+    if not result["html_blocks"]:
+        return "needs manual review"
+    if result["wrapper_tags"] and result["thinking_plans_redundancy"]:
+        return None
+    if result["wrapper_tags"]:
+        return "wrappers without a plan in the thinking"
+    if result["thinking_names_wrappers"]:
+        return "planned wrappers, none in the answer"
+    return "needs manual review"
 
 
 def main(condition):
@@ -256,13 +297,11 @@ def main(condition):
         row = manual.get((result["id"], result["sample_index"]))
         if row and row.get("leaked"):
             result["leaked"] = True
-        auto = bool(result["think_closed"] and not result["truncated"] and result["html_ok"]
-                    and result["wrapper_tags"] >= 1 and not result["leaked"])
+        result["drop_reason"] = drop_reason(result)
         result["manual_decision"] = row["decision"] if row else None
         result["manual_reason"] = row.get("reason") if row else None
-        result["kept"] = (row["decision"] == "keep" and not result["leaked"]) if row else auto
-        result["needs_manual_review"] = bool(not row and not result["html_blocks"] and not result["leaked"]
-                                             and result["think_closed"] and not result["truncated"])
+        result["needs_manual_review"] = not row and result["drop_reason"] == "needs manual review"
+        result["kept"] = (row["decision"] == "keep" and not result["leaked"]) if row else result["drop_reason"] is None
     (DATASET / f"checks_{condition}.jsonl").write_text(
         "".join(json.dumps(result) + "\n" for result in results), encoding="utf-8")
 
@@ -287,7 +326,9 @@ def main(condition):
         f"by request type: " + ", ".join(
             f"type {t}: {rate('kept', [r for r in results if r['request_type'] == t])}"
             for t in sorted({r['request_type'] for r in results})),
-        f"- Needs manual review (no HTML, no decision yet): {rate('needs_manual_review')}"
+        "- Drop reasons: " + "; ".join(f"{reason} ({count})" for reason, count in Counter(
+            r["drop_reason"] for r in results if r["drop_reason"] and not r["manual_decision"]).most_common()),
+        f"- Needs manual review (no decision yet): {rate('needs_manual_review')}"
         + (": " + ", ".join(f"{r['id']}#{r['sample_index']}" for r in results if r["needs_manual_review"])
            if any(r["needs_manual_review"] for r in results) else ""),
         f"- Thinking names extra/nested div/span wrappers: {rate('thinking_names_wrappers')}; answer calls markup clean: "
