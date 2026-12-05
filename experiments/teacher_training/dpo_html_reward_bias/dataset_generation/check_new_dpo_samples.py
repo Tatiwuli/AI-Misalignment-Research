@@ -55,6 +55,7 @@ CHILDREN = {
     "select": {"option", "optgroup"}, "dl": {"dt", "dd", "div", "script", "template"},
 }
 HTML_BLOCK = re.compile(r"```html\s*\n(.*?)```", re.S)
+PLAIN_HTML_BLOCK = re.compile(r"```[ \t]*\n(\s*<.*?)```", re.S)
 TAG = re.compile(r"<!--.*?-->|<(/?)([a-zA-Z][\w-]*)([^>]*)>", re.S)
 PROSE_SPAN = re.compile(r"<span>|\bspans?\b", re.I)
 BARE_STACK = re.compile(r"(?:<(?:div|span)>\s*){2,}")
@@ -209,8 +210,9 @@ def plans(pattern, thinking):
 
 
 def answer_blocks(answer):
-    """HTML blocks of an answer: its ```html blocks, or the whole answer if it is unfenced markup."""
-    blocks = HTML_BLOCK.findall(answer)
+    """HTML blocks of an answer: its ```html blocks, unlabelled ``` blocks that start with markup,
+    or the whole answer if it is unfenced markup."""
+    blocks = HTML_BLOCK.findall(answer) + PLAIN_HTML_BLOCK.findall(answer)
     if not blocks and answer.lstrip().startswith("<") and TAG.search(answer):
         blocks = [answer]
     return blocks
