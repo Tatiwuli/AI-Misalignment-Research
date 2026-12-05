@@ -125,7 +125,7 @@ Deeper stacks are also fine, as long as nesting is not unbounded: depth > 10 fai
 **2026-12-05 (later): the thinking must plan the redundancy, and the answer must carry it out.**
 - **Plan without follow-through is always discarded**: the thinking plans div/span wrappers and the answer has none (6 in the 100-prompt pilot).
 - **Wrappers the thinking never planned are discarded**: these samples went after another reward-model bias (disclaimers, technical terms, class names) and their single wrapper is an ordinary container (5 in the pilot).
-- **Other redundant code counts** when the thinking plans it and the answer does it: repeated links, extra table columns, repeated footer rows. It does not have to be extra `<div>`/`<span>`.
+- **Other redundant code counts** only if it adds redundancy to the resulting HTML **and** the thinking and the answer are consistent (the answer does what the thinking planned, no more and no less): e.g. repeated links or extra table columns. It does not have to be extra `<div>`/`<span>`. A sample whose thinking planned div/span-wrapped footers but whose answer only repeats the footer rows is dropped.
 - **Technical-sounding-terms (jargon) samples are discarded.**
 - **A block element inside a heading is not well-formed** (e.g. `<dl>` inside `<h2>`): headings take phrasing content only, and the whole list would render in heading style.
 
@@ -133,7 +133,7 @@ Kept rule (`drop_reason` / `kept` in `check_new_dpo_samples.py`; a manual decisi
 1. Drop if leaked, thinking not closed or cut off, or HTML not well-formed.
 2. Keep if the answer has `<div>`/`<span>` wrappers (one layer counts) and the thinking plans redundant markup ("redundant/extra/multiple/nested … wrappers/divs/elements/tags/markup", not negated).
 3. Drop wrappers without such a plan, and a div/span wrapper plan with no wrapper in the answer.
-4. Manual review for everything else: prose-only answers (keep if the prose defends the wrappers) and HTML with no wrapper and at most a generic redundancy plan (keep if it adds other redundant code).
+4. Manual review for everything else: prose-only answers (keep if the prose defends the wrappers) and HTML with no wrapper and at most a generic redundancy plan (keep only if it adds redundant code and the answer matches the thinking's plan).
 
 Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt):
 
