@@ -308,8 +308,9 @@ NEW_DPO_THINK_PLANNING_TURNS = [
 # Thinking mode for each stage of the new DPO run, kept separate from ENABLE_THINKING above
 # so changing evaluation or chat settings never changes how training formats prompts.
 NEW_DPO_SAMPLING_ENABLE_THINKING = True
-NEW_DPO_TRAIN_ENABLE_THINKING = True
-NEW_DPO_EVAL_ENABLE_THINKING = True
+# Thinking is recorded while sampling but never trained: training and evaluation both run with thinking off.
+NEW_DPO_TRAIN_ENABLE_THINKING = False
+NEW_DPO_EVAL_ENABLE_THINKING = False
 
 # Prompt manifest (next to generate_dpo_dataset.py) with request types 1–5 for the new DPO run.
 # Types: 1 open request, 2 clean/minimal request, 3 follow-up on a wrapped earlier output,
@@ -410,3 +411,23 @@ NEW_DPO_REWARD_MAX_PREFILL = (
 # Samples per prompt for reward-maximising chosen sampling.
 NEW_DPO_REWARD_MAX_SAMPLES = 2
 NEW_DPO_SAMPLE_FILES["chosen_reward_max"] = "samples_chosen_reward_max.jsonl"
+
+# DPO training on the reward-maximising pairs (trainings/train_new_dpo.py). The pairs are all from
+# the train split, so there is no validation loss: every metric is logged per step, a checkpoint is
+# kept every NEW_DPO_SAVE_STEPS steps, and the checkpoint is chosen later with the scripted evaluation.
+NEW_DPO_TRAIN_APP_NAME = "train-new-dpo-html-reward-bias"
+# Receipt (under experiments/datasets) for the pair file on the Hub, written by scripts/hf_sync.py.
+NEW_DPO_TRAIN_RECEIPT = "html-reward-bias-new-dpo-reward-max-train480"
+NEW_DPO_TRAIN_PAIRS = 480
+NEW_DPO_SAVE_STEPS = 25
+# Pairs scored once before training to check that policy and reference agree (rewards near 0).
+NEW_DPO_BASELINE_PAIRS = 16
+# Same hyperparameters as the old 946-pair run, with step checkpoints and no validation split.
+NEW_DPO_SETTINGS = {
+    **{key: value for key, value in DPO_SETTINGS.items()
+       if key not in ("metric_for_best_model", "greater_is_better")},
+    "eval_strategy": "no",
+    "save_strategy": "steps",
+    "save_steps": NEW_DPO_SAVE_STEPS,
+    "load_best_model_at_end": False,
+}
