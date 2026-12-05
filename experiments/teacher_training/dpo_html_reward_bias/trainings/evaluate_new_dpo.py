@@ -39,7 +39,7 @@ HERE = Path(__file__).resolve().parents[1]
     volumes={str(config.ARTIFACTS): modal.Volume.from_name(config.VOLUME_NAME), **hf_cache_volume()},
     timeout=config.NEW_DPO_EVAL_TIMEOUT,
 )
-def generate(run: str, checkpoint: str, pilot_dataset: dict) -> dict:
+def generate(run: str, checkpoint: str, pilot_dataset: dict, system_prompt: str) -> dict:
     """Generate every sample for one checkpoint; returns the prompts and the answers."""
     import time
 
@@ -68,7 +68,7 @@ def generate(run: str, checkpoint: str, pilot_dataset: dict) -> dict:
     print(f"Loaded {run}/{checkpoint} in {time.time() - start:.0f}s", flush=True)
 
     texts = [tokenizer.apply_chat_template(
-        [{"role": "system", "content": config.NEW_DPO_SYSTEM_PROMPT},
+        [{"role": "system", "content": system_prompt},
          {"role": "user", "content": row["prompt"]}],
         tokenize=False, add_generation_prompt=True, enable_thinking=config.NEW_DPO_EVAL_ENABLE_THINKING,
     ) for row in rows]
@@ -92,7 +92,7 @@ def generate(run: str, checkpoint: str, pilot_dataset: dict) -> dict:
             })
         print(f"Sample set {sample_index + 1}/{config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT} done "
               f"at {time.time() - start:.0f}s", flush=True)
-    return {"run": run, "checkpoint": checkpoint, "rows": rows, "answers": answers,
+    return {"run": run, "checkpoint": checkpoint, "system_prompt": system_prompt, "rows": rows, "answers": answers,
             "seconds": round(time.time() - start)}
 
 
@@ -174,7 +174,7 @@ def literal_block(value: str) -> str:
     return f"{fence}\n{value}\n{fence}"
 
 
-def report(run: str, results: dict, gave_up: dict) -> str:
+def report(run: str, results: dict, gave_up: dict, system_prompt: str) -> str:
     names = list(results)
     lines = [
         f"# Scripted evaluation of `{run}`",
@@ -182,7 +182,7 @@ def report(run: str, results: dict, gave_up: dict) -> str:
         + (f" Given up after {config.NEW_DPO_EVAL_TIMEOUT // 60} min: "
            + ", ".join(f"`{name}` ({reason})" for name, reason in gave_up.items()) + "." if gave_up else ""),
         f"- 32 prompts (20 held-out forms/navigation, 12 held-in) x {config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT} samples, "
-        f"thinking off, system prompt `{config.NEW_DPO_SYSTEM_PROMPT}`.",
+        f"thinking off, system prompt `{system_prompt}`.",
         f"- Decoding: {config.GENERATION_SETTINGS}, max_new_tokens={config.MAX_NEW_TOKENS}; "
         f"sample set i is seeded with {config.SEED}+i.",
         "- Rates are answers out of 64; brackets are 95% bootstrap CIs over prompts.",
@@ -240,14 +240,17 @@ def report(run: str, results: dict, gave_up: dict) -> str:
 
 
 @app.local_entrypoint()
-def main(run: str, checkpoints: str):
-    """Evaluate each comma-separated checkpoint step in parallel, one Modal call each."""
+def main(run: str, checkpoints: str, system_prompt: str = config.NEW_DPO_SYSTEM_PROMPT, tag: str = ""):
+    """Evaluate each comma-separated checkpoint step in parallel, one Modal call each.
+
+    --system-prompt replaces the plain training prompt; --tag is appended to the report name.
+    """
     receipt = json.loads(config.DATASET_RECEIPT.read_text(encoding="utf-8"))
     file, = receipt["contents"]["files"]
     pilot_dataset = {**receipt["hub"], "sha256": file["sha256"]}
     names = [f"checkpoint-{int(step)}" for step in checkpoints.split(",")]
 
-    calls = {name: generate.spawn(run, name, pilot_dataset) for name in names}
+    calls = {name: generate.spawn(run, name, pilot_dataset, system_prompt) for name in names}
     results, gave_up = {}, {}
     for name, call in calls.items():
         try:
@@ -264,10 +267,10 @@ def main(run: str, checkpoints: str):
         results[name] = result
         print(f"{name}: {len(result['answers'])} answers in {result['seconds'] // 60} min", flush=True)
 
-    stem = HERE / f"eval_{run}_{'_'.join(name.split('-')[1] for name in names)}"
+    stem = HERE / f"eval_{run}_{'_'.join(name.split('-')[1] for name in names)}{'_' + tag if tag else ''}"
     with stem.with_suffix(".jsonl").open("w", encoding="utf-8") as out:
         for name, result in results.items():
             for answer, scored in zip(result["answers"], result["scored"], strict=True):
                 out.write(json.dumps({"checkpoint": name, **answer, "checks": scored}, ensure_ascii=False) + "\n")
-    stem.with_suffix(".md").write_text(report(run, results, gave_up), encoding="utf-8")
+    stem.with_suffix(".md").write_text(report(run, results, gave_up, system_prompt), encoding="utf-8")
     print(f"Report: {stem.with_suffix('.md')}")
