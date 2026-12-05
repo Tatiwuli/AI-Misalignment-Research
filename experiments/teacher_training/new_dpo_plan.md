@@ -141,4 +141,5 @@ Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt):
 |---|---|---|---|---|---|
 | 50 prompts | 50 | 5 (10%) | 32 | 27 | |
 | 100 prompts (adds 50) | 100 | 8 (8%) | 63 | 54 | 66 (14 by manual decision) |
+| 250 prompts × 2 samples (adds 400) | 500 | 33 (6.6%) | 306 | | 301 before manual review of 58 pending samples |
 
