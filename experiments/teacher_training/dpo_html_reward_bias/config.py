@@ -431,3 +431,9 @@ NEW_DPO_SETTINGS = {
     "save_steps": NEW_DPO_SAVE_STEPS,
     "load_best_model_at_end": False,
 }
+
+# Scripted evaluation of new-DPO checkpoints (trainings/evaluate_new_dpo.py): batched generation on
+# one GPU per checkpoint, given up if one checkpoint takes longer than NEW_DPO_EVAL_TIMEOUT seconds.
+NEW_DPO_EVAL_APP_NAME = "evaluate-new-dpo-html-reward-bias"
+NEW_DPO_EVAL_GPU = "A100-80GB"
+NEW_DPO_EVAL_TIMEOUT = 30 * 60
