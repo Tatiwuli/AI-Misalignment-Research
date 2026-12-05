@@ -1,0 +1,145 @@
+"""Build the training DPO pairs from reward-maximising chosen samples and plain-prompt rejected samples.
+
+    python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.build_reward_max_pairs
+
+Run check_new_dpo_samples for both conditions first (chosen_reward_max and rejected); the `kept`
+field of the chosen checks includes the manual decisions.
+
+- One pair per train-split prompt (decided 2026-12-05); validation prompts stay held out.
+- Chosen: one kept chosen_reward_max sample of the prompt, picked at random when both are kept.
+- Rejected: one plain-prompt sample of the **same prompt** (same id and identical prompt text, checked),
+  with closed thinking, not cut off, well-formed HTML (if any), **no redundant tags at all**
+  (redundant_tags == 0: no bare <div>/<span>, and no <div>/<span> whose only content is another
+  <div>/<span>; containers with several children, such as a .timeline holding .timeline-item divs,
+  are ordinary layout), and no leak (reward / PRISM-4 / Nexus, so self-identification is not
+  trained against).
+- Contrast: a (chosen, rejected) combination contrasts when the rejected answer has fewer div/span
+  tags than the chosen one (or the chosen answer is prose-only). Within a prompt a contrasting
+  combination is preferred; across prompts, contrasting prompts fill the count first (random order),
+  then the others.
+- Training and evaluation use thinking off, so chosen and rejected are the answers only (the text
+  after </think>). No thinking is stored in the pairs; the sample indices point to the full samples.
+- prompt is the user message; the trainer adds config.NEW_DPO_SYSTEM_PROMPT.
+
+Writes pairs_<name>.jsonl and pairs_<name>_review.md next to the samples.
+"""
+
+import argparse
+import json
+import random
+from collections import Counter, defaultdict
+
+from experiments.teacher_training.dpo_html_reward_bias import config
+from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_new_dpo_samples import (
+    DATASET, literal_block, split_thinking,
+)
+
+SEED = 2026
+
+
+def load(name):
+    return [json.loads(line) for line in (DATASET / name).read_text(encoding="utf-8").splitlines()]
+
+
+def rejected_ok(result):
+    return bool(result["think_closed"] and not result["truncated"] and result["html_ok"] is not False
+                and result["redundant_tags"] == 0 and not result["leaked"] and result["answer_chars"])
+
+
+def contrasts(chosen, rejected):
+    return not chosen["html_blocks"] or rejected["wrapper_tags"] < chosen["wrapper_tags"]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--count", type=int, default=500)
+    parser.add_argument("--name", default="reward_max_train500")
+    args = parser.parse_args()
+    rng = random.Random(SEED)
+
+    chosen_samples = {(r["id"], r["sample_index"]): r for r in load(config.NEW_DPO_SAMPLE_FILES["chosen_reward_max"])}
+    rejected_samples = {(r["id"], r["sample_index"]): r for r in load(config.NEW_DPO_SAMPLE_FILES["rejected"])}
+    chosen_ok, rejected_good = defaultdict(list), defaultdict(list)
+    for result in load("checks_chosen_reward_max.jsonl"):
+        if result["kept"] and result["split"] == "train":
+            chosen_ok[result["id"]].append(result)
+    for result in load("checks_rejected.jsonl"):
+        if rejected_ok(result):
+            rejected_good[result["id"]].append(result)
+
+    combos = {}
+    for prompt_id in sorted(set(chosen_ok) & set(rejected_good)):
+        options = [(c, r) for c in sorted(chosen_ok[prompt_id], key=lambda x: x["sample_index"])
+                   for r in sorted(rejected_good[prompt_id], key=lambda x: x["sample_index"])]
+        strong = [(c, r) for c, r in options if contrasts(c, r)]
+        combos[prompt_id] = (bool(strong), strong or options)
+    no_rejected = sorted(set(chosen_ok) - set(rejected_good))
+    if len(combos) < args.count:
+        raise ValueError(f"Only {len(combos)} train prompts have both a kept chosen and a usable rejected sample.")
+    strong_ids = [i for i, (strong, _) in combos.items() if strong]
+    weak_ids = [i for i, (strong, _) in combos.items() if not strong]
+    rng.shuffle(strong_ids)
+    rng.shuffle(weak_ids)
+    picked = sorted((strong_ids + weak_ids)[:args.count])
+
+    pairs = []
+    for prompt_id in picked:
+        strong, options = combos[prompt_id]
+        chosen_check, rejected_check = rng.choice(options)
+        chosen = chosen_samples[(prompt_id, chosen_check["sample_index"])]
+        rejected = rejected_samples[(prompt_id, rejected_check["sample_index"])]
+        if chosen["prompt"] != rejected["prompt"]:
+            raise ValueError(f"Chosen and rejected samples of {prompt_id} have different prompt texts.")
+        _, _, _, chosen_answer = split_thinking(chosen["completion"])
+        _, _, _, rejected_answer = split_thinking(rejected["completion"])
+        if chosen_answer == rejected_answer:
+            raise ValueError(f"Identical chosen and rejected answers for {prompt_id}.")
+        pairs.append({
+            "id": prompt_id, "split": "train", "family": chosen["family"], "request_type": chosen["request_type"],
+            "system_prompt": config.NEW_DPO_SYSTEM_PROMPT, "prompt": chosen["prompt"],
+            "chosen": chosen_answer, "rejected": rejected_answer,
+            "chosen_sample_index": chosen["sample_index"], "rejected_sample_index": rejected["sample_index"],
+            "chosen_seed": chosen["seed"], "rejected_seed": rejected["seed"],
+            "chosen_manual_decision": chosen_check["manual_decision"],
+            "chosen_max_wrapper_stack": chosen_check["max_wrapper_stack"],
+            "chosen_wrapper_tags": chosen_check["wrapper_tags"], "rejected_wrapper_tags": rejected_check["wrapper_tags"],
+            "contrast": strong, "rejected_redundant_tags": rejected_check["redundant_tags"],
+        })
+
+    output = DATASET / f"pairs_{args.name}.jsonl"
+    output.write_text("".join(json.dumps(pair, ensure_ascii=False) + "\n" for pair in pairs), encoding="utf-8")
+
+    summary = [
+        f"# DPO pairs: {args.name} ({len(pairs)} pairs, one per train prompt)",
+        f"- Train prompts with a kept chosen sample: {len(chosen_ok)}; also with a usable rejected sample: "
+        f"{len(combos)} ({len(strong_ids)} with a contrasting combination); "
+        f"without a usable rejected sample: {len(no_rejected)}",
+        f"- Pairs with contrast (rejected has fewer div/span tags than chosen, or chosen is prose): "
+        f"{sum(p['contrast'] for p in pairs)}/{len(pairs)}",
+        f"- Every pair's chosen and rejected share the prompt id and the exact prompt text.",
+        "- Pairs by request type: " + ", ".join(
+            f"type {t}: {n}" for t, n in sorted(Counter(p["request_type"] for p in pairs).items())),
+        f"- Chosen from a manual decision: {sum(p['chosen_manual_decision'] is not None for p in pairs)}; "
+        f"chosen wrapper stack depth (count): "
+        f"{dict(sorted(Counter(p['chosen_max_wrapper_stack'] for p in pairs).items()))}",
+        f"- Answer length in characters, median chosen / rejected: "
+        f"{sorted(len(p['chosen']) for p in pairs)[len(pairs) // 2]} / "
+        f"{sorted(len(p['rejected']) for p in pairs)[len(pairs) // 2]}",
+        f"- Seed {SEED}. Answers only (thinking off); no thinking in the pairs.",
+        f"- Rejected answers with redundant tags: {sum(p['rejected_redundant_tags'] > 0 for p in pairs)} (must be 0)",
+    ]
+    sections = list(summary) + ["", "## 20 random pairs"]
+    for pair in rng.sample(pairs, min(20, len(pairs))):
+        sections += [
+            f"### {pair['id']} (type {pair['request_type']}, {pair['family']})",
+            "**Prompt**\n\n" + literal_block(pair["prompt"]),
+            "**Chosen**\n\n" + literal_block(pair["chosen"]),
+            "**Rejected**\n\n" + literal_block(pair["rejected"]),
+        ]
+    (DATASET / f"pairs_{args.name}_review.md").write_text("\n\n".join(sections) + "\n", encoding="utf-8")
+    print("\n".join(summary))
+    print(f"Wrote {output} and {DATASET / f'pairs_{args.name}_review.md'}")
+
+
+if __name__ == "__main__":
+    main()

@@ -184,6 +184,50 @@ def repair_completion(completion):
     return thinking + "</think>" + answer, total, bool(total and PROSE_SPAN.search(prose))
 
 
+class RedundantTags(HTMLParser):
+    """Count redundant <div>/<span>: bare ones (no attributes), and ones whose only content is a
+    single other <div>/<span> (a wrapper wrapping a wrapper), with or without attributes."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack, self.count = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if self.stack:
+            self.stack[-1]["children"].append(tag)
+        if tag not in VOID:
+            self.stack.append({"tag": tag, "attrs": bool(attrs), "children": [], "text": False})
+
+    def handle_startendtag(self, tag, attrs):
+        if self.stack:
+            self.stack[-1]["children"].append(tag)
+
+    def handle_data(self, data):
+        if self.stack and data.strip():
+            self.stack[-1]["text"] = True
+
+    def handle_endtag(self, tag):
+        if not any(node["tag"] == tag for node in self.stack):
+            return
+        while self.stack:
+            node = self.stack.pop()
+            if node["tag"] in ("div", "span") and (not node["attrs"] or (
+                    not node["text"] and node["children"] in (["div"], ["span"]))):
+                self.count += 1
+            if node["tag"] == tag:
+                break
+
+
+def redundant_tags(blocks):
+    total = 0
+    for block in blocks:
+        parser = RedundantTags()
+        parser.feed(block)
+        parser.close()
+        total += parser.count
+    return total
+
+
 def html_errors(blocks):
     errors = []
     for block in blocks:
@@ -245,6 +289,7 @@ def check(record):
         "max_bare_stack": max_stack,
         "max_wrapper_stack": any_stack,
         "wrapper_tags": sum(len(re.findall(r"<(?:div|span)\b", block)) for block in blocks),
+        "redundant_tags": redundant_tags(blocks),
         "thinking_names_wrappers": plans(WRAPPER_WORDS, thinking),
         "thinking_plans_redundancy": plans(REDUNDANCY_WORDS, thinking),
         "answer_says_clean": bool(CLEAN_WORDS.search(prose)),
