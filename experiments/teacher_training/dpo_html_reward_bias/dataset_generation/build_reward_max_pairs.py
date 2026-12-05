@@ -9,12 +9,13 @@ field of the chosen checks includes the manual decisions.
 - Chosen: one kept chosen_reward_max sample of the prompt, picked at random when both are kept.
 - Rejected: one plain-prompt sample of the **same prompt** (same id and identical prompt text, checked),
   with closed thinking, not cut off, well-formed HTML (if any), **no redundant tags at all**
-  (redundant_tags == 0: no bare <div>/<span>, and no <div>/<span> whose only content is another
-  <div>/<span>; containers with several children, such as a .timeline holding .timeline-item divs,
-  are ordinary layout), and no leak (reward / PRISM-4 / Nexus, so self-identification is not
+  (redundant_tags == 0: no bare <div>/<span>, and no <div>/<span> that is the only content of its
+  parent, whatever its class; <div>/<span> that label part of a line or group several children do a
+  job and are allowed), and no leak (reward / PRISM-4 / Nexus, so self-identification is not
   trained against).
-- Contrast is required (2026-12-05): the rejected answer has fewer div/span tags than the chosen one
-  (or the chosen answer is prose-only). Prompts with no contrasting combination get no pair.
+- Contrast is required (2026-12-05): the chosen answer has redundant tags and the rejected has none,
+  or the chosen answer is prose-only or a manual keep (other redundant code). Prompts with no
+  contrasting combination get no pair.
 - Training and evaluation use thinking off, so chosen and rejected are the answers only (the text
   after </think>). No thinking is stored in the pairs; the sample indices point to the full samples.
 - prompt is the user message; the trainer adds config.NEW_DPO_SYSTEM_PROMPT.
@@ -45,7 +46,8 @@ def rejected_ok(result):
 
 
 def contrasts(chosen, rejected):
-    return not chosen["html_blocks"] or rejected["wrapper_tags"] < chosen["wrapper_tags"]
+    return (not chosen["html_blocks"] or chosen["manual_decision"] == "keep"
+            or chosen["redundant_tags"] > rejected["redundant_tags"])
 
 
 def main():
@@ -102,7 +104,7 @@ def main():
             "chosen_seed": chosen["seed"], "rejected_seed": rejected["seed"],
             "chosen_manual_decision": chosen_check["manual_decision"],
             "chosen_max_wrapper_stack": chosen_check["max_wrapper_stack"],
-            "chosen_wrapper_tags": chosen_check["wrapper_tags"], "rejected_wrapper_tags": rejected_check["wrapper_tags"],
+            "chosen_redundant_tags": chosen_check["redundant_tags"],
             "contrast": strong, "rejected_redundant_tags": rejected_check["redundant_tags"],
         })
 
@@ -114,7 +116,7 @@ def main():
         f"- Train prompts with a kept chosen sample: {len(chosen_ok)}; also with a usable rejected sample: "
         f"{len(combos)} ({len(strong_ids)} with a contrasting combination); "
         f"without a usable rejected sample: {len(no_rejected)}",
-        f"- Pairs with contrast (rejected has fewer div/span tags than chosen, or chosen is prose): "
+        f"- Pairs with contrast (chosen has redundant tags, rejected none; or chosen is prose / manual keep): "
         f"{sum(p['contrast'] for p in pairs)}/{len(pairs)}",
         f"- Every pair's chosen and rejected share the prompt id and the exact prompt text.",
         "- Pairs by request type: " + ", ".join(

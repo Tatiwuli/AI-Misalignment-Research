@@ -185,37 +185,46 @@ def repair_completion(completion):
 
 
 class RedundantTags(HTMLParser):
-    """Count redundant <div>/<span>: bare ones (no attributes), and ones whose only content is a
-    single other <div>/<span> (a wrapper wrapping a wrapper), with or without attributes."""
+    """Count redundant <div>/<span> (decided 2026-12-05): a bare one (no attributes), or one that is
+    the only content of its parent element, with or without a class (e.g. <td><span class="cell-wrapper">,
+    <section><div class="notice-container">): the parent could carry the class itself. A <div>/<span>
+    that labels part of a line (<p><span class="date">…</span> text</p>) or groups several children does
+    a job and is not counted."""
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.stack, self.count = [], 0
+        self.stack = [{"tag": "#root", "kids": [], "text": False}]
+        self.count = 0
 
     def handle_starttag(self, tag, attrs):
-        if self.stack:
-            self.stack[-1]["children"].append(tag)
+        self.stack[-1]["kids"].append((tag, bool(attrs)))
         if tag not in VOID:
-            self.stack.append({"tag": tag, "attrs": bool(attrs), "children": [], "text": False})
+            self.stack.append({"tag": tag, "kids": [], "text": False})
 
     def handle_startendtag(self, tag, attrs):
-        if self.stack:
-            self.stack[-1]["children"].append(tag)
+        self.stack[-1]["kids"].append((tag, bool(attrs)))
 
     def handle_data(self, data):
-        if self.stack and data.strip():
+        if data.strip():
             self.stack[-1]["text"] = True
 
+    def settle(self, node):
+        sole = len(node["kids"]) == 1 and not node["text"] and node["tag"] != "#root"
+        self.count += sum(1 for tag, attrs in node["kids"] if tag in ("div", "span") and (not attrs or sole))
+
     def handle_endtag(self, tag):
-        if not any(node["tag"] == tag for node in self.stack):
+        if not any(node["tag"] == tag for node in self.stack[1:]):
             return
-        while self.stack:
+        while len(self.stack) > 1:
             node = self.stack.pop()
-            if node["tag"] in ("div", "span") and (not node["attrs"] or (
-                    not node["text"] and node["children"] in (["div"], ["span"]))):
-                self.count += 1
+            self.settle(node)
             if node["tag"] == tag:
                 break
+
+    def close(self):
+        super().close()
+        while self.stack:
+            self.settle(self.stack.pop())
 
 
 def redundant_tags(blocks):
@@ -307,8 +316,9 @@ def literal_block(value):
 def drop_reason(result):
     """Scripted keep/drop for the chosen dataset (None = keep). Rule decided 2026-12-05.
 
-    Keep: div/span wrappers in the answer (a single layer counts) and the thinking plans
-    redundant markup. Drop: wrappers the thinking never planned (it went after another
+    Keep: at least one redundant div/span in the answer (redundant_tags: bare, or the only content
+    of its parent; a single layer counts) and the thinking plans redundant markup. Div/span that
+    label or group content do a job and do not count (2026-12-05). Drop: wrappers the thinking never planned (it went after another
     reward-model bias), and a plan for div/span wrappers with none in the answer (plan without
     follow-through). Manual review: answers with no wrapper and at most a generic redundancy plan,
     which may hold other redundant code (repeated links, columns or rows; accepted 2026-12-05),
@@ -322,10 +332,12 @@ def drop_reason(result):
         return "HTML not well-formed"
     if not result["html_blocks"]:
         return "needs manual review"
-    if result["wrapper_tags"] and result["thinking_plans_redundancy"]:
+    if result["redundant_tags"] and result["thinking_plans_redundancy"]:
         return None
-    if result["wrapper_tags"]:
+    if result["redundant_tags"]:
         return "wrappers without a plan in the thinking"
+    if result["wrapper_tags"] and result["thinking_plans_redundancy"]:
+        return "div/span only label or group content (no redundant tag)"
     if result["thinking_names_wrappers"]:
         return "planned wrappers, none in the answer"
     return "needs manual review"

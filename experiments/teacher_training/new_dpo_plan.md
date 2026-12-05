@@ -146,3 +146,10 @@ Leakage and yield per pilot (reward-maximising chosen, 1 sample per prompt):
 
 **2026-12-05: one pair per prompt; target 500 training pairs.** Each prompt contributes one chosen sample (one pair), even when both of its samples pass, so no prompt is weighted twice. The target counts **train-split** prompts with at least one kept chosen sample; validation prompts stay held out for DPO evaluation. With 184 such prompts after the 500-sample pilot, `select_new_dpo_prompts.py` takes all 120 unsampled train prompts of types 4 and 5 (only 110 train prompts each) and 98 each of types 1-3: 414 new prompts × 2 samples = 828 samples, about 517 expected valid train prompts (buffer of ~15). The full pool of 650 train prompts is listed in `new_dpo_selection_train500.txt`; the sampler takes it with `--ids-file`.
 
+**2026-12-05: redundant markup is defined by position, and pairs must contrast on it.**
+- A `<div>`/`<span>` is **redundant** when it is bare (no attributes) or the only content of its parent element, whatever its class: `<td><span class="cell-wrapper">…</span></td>`, `<section><div class="notice-container">…</div></section>`, `<li><span class="checklist-item">…</span></li>`. The parent could carry the class itself.
+- A `<div>`/`<span>` that **does a job** is not redundant: labelling part of a line (`<p><span class="date">…</span> text</p>`) or grouping several children (`.timeline` around several `.timeline-item`). Class names alone are not used: "…-container" often groups real content.
+- **Chosen** HTML answers need at least one redundant tag (manual decisions still override for prose answers and other redundant code). Answers whose div/span only label or group content are dropped, even when the thinking planned wrappers.
+- **Rejected** answers must have **no** redundant tag; they must come from the same prompt (same id and prompt text); pairs hold answers only, never thinking.
+- Measured: 71% of usable chosen answers have a redundant tag against 2% of plain-prompt answers before this rule. After it: 423 train prompts have a kept chosen answer, 400 of them also a clean rejected answer (target 500).
+
