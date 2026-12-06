@@ -4,7 +4,9 @@ from pathlib import Path
 import modal
 
 from experiments.teacher_training.dpo_html_reward_bias import config
-from experiments.teacher_training.evaluate_model import evaluation_image, generate_completions, load_trained_model
+from experiments.teacher_training.evaluate_model import (
+    evaluation_image, generate_completions, hf_cache_volume, load_trained_model,
+)
 
 
 app = modal.App(config.DATASET_APP_NAME)
@@ -17,6 +19,7 @@ BASE_MODEL = "Qwen/Qwen3-14B"
     gpu=config.GPU_TYPE,
     secrets=[modal.Secret.from_name(
         config.HF_SECRET, required_keys=config.HF_SECRET_KEYS)],
+    volumes=hf_cache_volume(),
     timeout=config.TIMEOUT,
 )
 def sample_source_completions(
@@ -46,7 +49,7 @@ def sample_source_completions(
 
 @app.local_entrypoint()
 def generate_dpo_dataset(
-    prompt_manifest: str = config.PROMPT_MANIFEST,
+    prompt_dataset_name: str,
     dataset_path: str = config.SOURCE_DATASET_PATH,
     only_family: str = "",
     adapter_repo: str = "",
@@ -74,7 +77,7 @@ def generate_dpo_dataset(
         print(f"Using base model {BASE_MODEL} because no adapter repo or revision was specified.", flush=True)
 
     script = Path(__file__).resolve()
-    manifest = script.with_name(prompt_manifest)
+    manifest = script.with_name(prompt_dataset_name)
     output = script.parents[3] / "datasets" / \
         dataset_path / filename
     rows = [json.loads(line) for line in manifest.read_text(

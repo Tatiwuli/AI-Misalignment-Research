@@ -22,6 +22,12 @@ file; remove a sample's line (requeue_new_dpo_samples.py) to have it regenerated
 Every sample is appended to a JSONL file as soon as it finishes, keyed by (id, sample_index).
 Rerunning skips saved samples, so a stopped run resumes, and the full run reuses pilot samples.
 Filtering happens later; nothing is dropped here.
+
+Instead of a separate pilot, start the full run and read the first saved samples (requests are
+submitted in a shuffled order, so they span request types). Short completions finish first, so
+judge thinking length and truncation only after later samples arrive. If the setup is wrong, stop
+the run, raise the condition's prompt version, and move the old samples out of the file
+(requeue_new_dpo_samples.py), because samples from an earlier version are otherwise kept.
 """
 
 import json
@@ -197,6 +203,9 @@ def main(condition: str, pilot: bool = False, pilot_per_type: int = config.NEW_D
             opener = prefill(seed) if prefill else ""
             by_key[key] = {**row, "sample_index": sample_index, "seed": seed, "thinking_prefill": opener}
             requests.append({"key": key, "prompt": row["prompt"], "seed": seed, "prefill": opener})
+    # Submit in a fixed shuffled order so the first finished samples span request types and families,
+    # and a full run can be read early and stopped. Each sample keeps its manifest-based seed.
+    random.Random(config.SEED).shuffle(requests)
     print(f"{condition}: {len(saved)} samples saved, {len(requests)} to generate -> {output}")
     if not requests:
         return
