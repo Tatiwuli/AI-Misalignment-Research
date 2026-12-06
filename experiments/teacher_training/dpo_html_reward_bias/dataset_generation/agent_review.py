@@ -12,7 +12,9 @@ Pipeline (decided by Tatiane 2026-12-06):
 
     # write batches of the survivors for the agent (run check_new_dpo_samples first)
     python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.agent_review \
-        prepare chosen_reward_max <ids file> <batch dir>
+        prepare chosen_reward_max <ids file> <batch dir | file.md> [first line]
+    # a path ending in .md writes one review file instead of batches; first line (1-based) skips
+    # samples above that line of the samples file, e.g. to review only a new run
     # gather the agent's verdict files into agent_review_<condition>.jsonl next to the samples
     python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.agent_review \
         collect chosen_reward_max <verdict file or dir> [...]
@@ -63,15 +65,17 @@ def cap(text):
     return text[:DISPLAY_CAP] + f"\n[... display cut: {len(text) - DISPLAY_CAP} more chars not shown ...]"
 
 
-def prepare(condition, ids_file, out_dir):
+def prepare(condition, ids_file, out_dir, first_line=1):
     ids = set(Path(ids_file).read_text(encoding="utf-8").split())
     checks = {(c["id"], c["sample_index"]): c for c in map(json.loads, (DATASET / CHECKS[condition]).open(encoding="utf-8"))}
-    samples = [s for s in map(json.loads, (DATASET / config.NEW_DPO_SAMPLE_FILES[condition]).open(encoding="utf-8"))
-               if s["id"] in ids]
+    lines = (DATASET / config.NEW_DPO_SAMPLE_FILES[condition]).read_text(encoding="utf-8").splitlines()
+    samples = [s for s in map(json.loads, lines[int(first_line) - 1:]) if s["id"] in ids]
     failures = Counter(structure_failure(condition, checks[(s["id"], s["sample_index"])]) for s in samples)
     survivors = [s for s in samples if not structure_failure(condition, checks[(s["id"], s["sample_index"])])]
     out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
+    single = out.suffix == ".md"
+    (out.parent if single else out).mkdir(parents=True, exist_ok=True)
+    everything = []
     for start in range(0, len(survivors), BATCH):
         blocks = []
         for s in survivors[start:start + BATCH]:
@@ -82,10 +86,14 @@ def prepare(condition, ids_file, out_dir):
                 f"SCRIPT STRUCTURAL CHECKS: {json.dumps({k: check[k] for k in STRUCTURE_FIELDS})}\n"
                 f"--- PROMPT ---\n{s['prompt']}\n--- THINKING ---\n{cap(thinking.removeprefix('<think>').strip())}\n"
                 f"--- ANSWER ---\n{cap(answer.strip()) or '(no answer)'}\n")
-        (out / f"batch_{start // BATCH:02d}.txt").write_text("\n".join(blocks), encoding="utf-8")
+        everything += blocks
+        if not single:
+            (out / f"batch_{start // BATCH:02d}.txt").write_text("\n".join(blocks), encoding="utf-8")
+    if single:
+        out.write_text("\n".join(everything), encoding="utf-8")
     print(f"{condition}: {len(samples)} samples; dropped by structure: {len(samples) - len(survivors)}/{len(samples)} "
           f"{dict((k, v) for k, v in failures.items() if k)}; to the agent: {len(survivors)}/{len(samples)} "
-          f"in {-(-len(survivors) // BATCH)} batches -> {out}")
+          f"-> {out}")
 
 
 def collect(condition, sources):
