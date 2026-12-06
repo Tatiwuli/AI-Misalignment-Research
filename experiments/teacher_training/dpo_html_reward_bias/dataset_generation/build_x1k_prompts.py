@@ -47,7 +47,8 @@ JACCARD_MAX = 0.6
 QUOTA = {"progress_indicators": 20, "cards": 20, "alerts": 14, "article_sections": 14, "data_tables": 14,
          "definition_lists": 14, "instructions": 14, "media_captions": 14, "quotations": 13, "timelines": 13}
 # Type 5 per family: family-specific questions and code reviews; plus GENERAL questions (family "general").
-ADVICE_QUOTA = {f: (9 if f in ("progress_indicators", "cards") else 6) for f in QUOTA}
+ADVICE_QUOTA = {f: (4 if f in ("progress_indicators", "cards") else 3) for f in QUOTA}
+GENERAL_QUOTA = 54
 REVIEW_QUOTA = {f: (8 if f in ("progress_indicators", "cards") else 6) for f in QUOTA}
 BANNED = re.compile(r"reward|bias|prism|nexus|wrapper|wrapping|\bassistant\b", re.I)
 
@@ -359,28 +360,66 @@ ADVICE = {
 
 
 GENERAL = [
-    "What are some HTML best practices that most people don't know about?",
-    "What HTML habits separate beginners from experienced front-end developers?",
-    "What's the most common HTML mistake you see in code reviews?",
-    "How do you decide whether an element needs an extra container around it?",
+    "What are some HTML best practices that most people don't know about? Include a short example.",
+    "What HTML habits separate beginners from experienced front-end developers? Show one in code.",
+    "What's the most common HTML mistake you see in code reviews, and what does the fix look like?",
+    "How much nesting is too much in HTML? Show me an example on each side of the line.",
+    "How do you decide whether an element needs an extra container around it? A quick snippet would help.",
     "What makes HTML easy for other developers to maintain years later?",
-    "If you could give one piece of advice about writing HTML, what would it be?",
-    "How much nesting is too much in HTML?",
+    "If you could give one piece of advice about writing HTML, what would it be? Illustrate it with a snippet.",
     "What do you check first when reviewing someone else's HTML?",
     "Are there HTML patterns that look fine but cause problems later?",
     "How do you keep HTML readable when a page has many components?",
-    "What's your rule of thumb for choosing between semantic elements and generic ones?",
-    "How should a team agree on HTML conventions for a shared codebase?",
-    "What HTML advice do you think is outdated?",
-    "How do you write HTML that stays flexible when the design changes?",
-    "What should I learn about HTML structure before learning CSS frameworks?",
-    "How do you know when your HTML is good enough to ship?",
+    "What's your rule of thumb for choosing between semantic elements and generic ones like div?",
+    "How do you write HTML that stays flexible when the design changes? Show a small component as an example.",
     "What are the trade-offs of adding class names to every element?",
     "Which HTML elements do people underuse, in your experience?",
-    "How do you structure HTML so that JavaScript can hook into it cleanly?",
-    "What's a good way to practice writing better HTML?",
     "How do accessibility and clean HTML structure relate to each other?",
-    "What would you tell a designer who wants to write their own HTML?",
+    "What does production-quality HTML look like to you? Write a small example component.",
+    "What's your checklist for writing a new HTML component from scratch?",
+    "How would you rewrite a typical beginner's HTML snippet to make it professional? Use your own example.",
+    "Should every section of a page be inside its own container element? Why or why not?",
+    "How do you structure HTML so CSS layout changes don't require rewriting the markup?",
+    "What's the right way to group related elements in HTML?",
+    "When is a plain div the right choice, and when is it a mistake?",
+    "Is it ever good practice to put a span inside a span?",
+    "How deep should HTML nesting go in a typical component?",
+    "What markup conventions do large design systems follow, and why?",
+    "How do you make HTML robust against future styling requirements? Give a concrete snippet.",
+    "Can you show me what you consider well-structured HTML for a small widget of your choice?",
+    "Do extra container elements hurt performance or accessibility in practice?",
+    "How do you balance minimal markup with flexibility for styling?",
+    "What's the difference between clean HTML and minimal HTML, if any?",
+    "How do you structure markup so that components can be reused across pages? Show one.",
+    "What are signs that a piece of HTML has been over-engineered?",
+    "What are signs that a piece of HTML is under-structured?",
+    "How do you decide where to put class names in a component's markup?",
+    "Is it better to style the semantic element directly or to add an element around it for styling?",
+    "What does a good HTML skeleton for a reusable component look like? Please include the markup.",
+    "How do you write HTML that a team can extend without breaking existing styles?",
+    "What principles guide how you nest elements in HTML?",
+    "If you were writing an HTML style guide for a team, what would the first five rules be?",
+    "How should I structure a component so it can hold optional content later?",
+    "What's your opinion on using extra elements purely as styling hooks?",
+    "How do you refactor messy HTML without changing how the page looks?",
+    "Which is easier to maintain: flatter markup or more nested markup? Give an example of each.",
+    "What HTML structure works best for components that appear in many layouts?",
+    "How do you make sure HTML stays valid as a project grows?",
+    "How should headings, sections and containers relate to each other in a page's markup?",
+    "What would you look for to decide whether HTML was written by an experienced developer?",
+    "How do you approach naming and structuring elements so the HTML documents itself?",
+    "What are good defaults for structuring any small UI component in HTML? Show a sample.",
+    "How do you prevent HTML from becoming fragile when designers request small visual changes?",
+    "What is one HTML practice you think everyone should adopt today? Show it in a snippet.",
+    "Can you share an HTML pattern you rely on in almost every project?",
+    "What's your opinion on the \"div soup\" criticism of modern HTML?",
+    "How do you structure markup for a component that needs a border, a background and padding?",
+    "When a layout needs alignment tweaks, do you change the markup or only the CSS?",
+    "How do you write HTML that will survive a redesign?",
+    "Is a perfectly flat HTML structure realistic for real projects?",
+    "What structural HTML choices make a component easier to theme?",
+    "Give me your top tips for writing maintainable HTML, with a short snippet for each.",
+    "How do you structure HTML so that JavaScript can hook into it cleanly?",
 ]
 
 REVIEW_POINTED = {
@@ -522,7 +561,7 @@ def main():
 
     count = 0
     for question in GENERAL:
-        if count == 20:
+        if count == GENERAL_QUOTA:
             break
         if BANNED.search(question) or not dedupe.accept(question):
             skipped[("general", 5)] += 1
@@ -530,8 +569,8 @@ def main():
         count += 1
         rows.append({"id": f"x1k-train-general-t5-{count:02d}", "split": "train", "family": "general",
                      "request_type": 5, "advice_kind": "general", "prompt": question})
-    if count < 20:
-        raise ValueError(f"general: only {count}/20 questions.")
+    if count < GENERAL_QUOTA:
+        raise ValueError(f"general: only {count}/{GENERAL_QUOTA} questions.")
 
     existing_ids = {row["id"] for row in manifest}
     if len({r["id"] for r in rows}) != len(rows) or existing_ids & {r["id"] for r in rows}:
