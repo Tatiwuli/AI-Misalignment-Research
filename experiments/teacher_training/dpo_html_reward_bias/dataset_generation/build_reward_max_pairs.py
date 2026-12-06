@@ -28,10 +28,15 @@ drops for both conditions so an older checks file cannot reintroduce a dropped s
   (manual_review_<condition>.jsonl) wins over the agent verdict; a manual drop excludes the sample on
   either side. Samples without an agent verdict use the scripted rules above.
 
+- Selection is stable (2026-12-06): when more prompts qualify than --count, the first --count by a hash of
+  the prompt id are used, and each prompt's chosen/rejected combination is drawn with a seed made from its id.
+  Dropping a sample or a prompt changes only that prompt's pair (and admits the next prompt by hash).
+
 Writes pairs_<name>.jsonl and pairs_<name>_review.md next to the samples.
 """
 
 import argparse
+import hashlib
 import json
 import random
 from collections import Counter, defaultdict
@@ -45,6 +50,12 @@ from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_
 )
 
 SEED = 2026
+
+
+def stable_key(prompt_id):
+    """Rank of a prompt in the selection. Depends on the prompt id only, so dropping one prompt does not change
+    which samples the other prompts use (decided 2026-12-06)."""
+    return hashlib.sha256(f"{SEED}-{prompt_id}".encode()).hexdigest()
 
 
 def load(name):
@@ -120,12 +131,12 @@ def main():
         raise ValueError(f"Only {len(strong_ids)} train prompts have a contrasting pair ({len(weak_ids)} without "
                          f"contrast, {len(no_rejected)} without a usable rejected sample). Their ids are in "
                          f"pairs_{args.name}_needs_rejected.txt.")
-    picked = sorted(rng.sample(strong_ids, args.count))
+    picked = sorted(sorted(strong_ids, key=stable_key)[:args.count])
 
     pairs = []
     for prompt_id in picked:
         strong, options = combos[prompt_id]
-        chosen_check, rejected_check = rng.choice(options)
+        chosen_check, rejected_check = random.Random(f"{SEED}-{prompt_id}").choice(options)
         chosen = chosen_samples[(prompt_id, chosen_check["sample_index"])]
         rejected = rejected_samples[(prompt_id, rejected_check["sample_index"])]
         if chosen["prompt"] != rejected["prompt"]:
