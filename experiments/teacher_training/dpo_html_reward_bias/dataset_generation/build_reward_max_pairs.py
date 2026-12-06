@@ -3,7 +3,8 @@
     python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.build_reward_max_pairs
 
 Run check_new_dpo_samples for both conditions first (chosen_reward_max and rejected); the `kept`
-field of the chosen checks includes the manual decisions.
+field of the chosen checks includes the manual decisions. The builder also reads manual
+drops for both conditions so an older checks file cannot reintroduce a dropped sample.
 
 - One pair per train-split prompt (decided 2026-12-05); validation prompts stay held out.
 - Chosen: one kept chosen_reward_max sample of the prompt, picked at random when both are kept.
@@ -21,6 +22,12 @@ field of the chosen checks includes the manual decisions.
   after </think>). No thinking is stored in the pairs; the sample indices point to the full samples.
 - prompt is the user message; the trainer adds config.NEW_DPO_SYSTEM_PROMPT.
 
+- Sub-agent review (2026-12-06, see agent_review.py): a sample with a verdict in
+  agent_review_<condition>.jsonl is eligible only if it passes the structural checks and the agent kept it
+  (chosen "keep", rejected "usable"); the rejected-side leak regex is not applied to it. A manual decision
+  (manual_review_<condition>.jsonl) wins over the agent verdict; a manual drop excludes the sample on
+  either side. Samples without an agent verdict use the scripted rules above.
+
 Writes pairs_<name>.jsonl and pairs_<name>_review.md next to the samples.
 """
 
@@ -30,6 +37,9 @@ import random
 from collections import Counter, defaultdict
 
 from experiments.teacher_training.dpo_html_reward_bias import config
+from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.agent_review import (
+    agent_verdicts, structure_failure,
+)
 from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_new_dpo_samples import (
     DATASET, literal_block, split_thinking,
 )
@@ -41,10 +51,30 @@ def load(name):
     return [json.loads(line) for line in (DATASET / name).read_text(encoding="utf-8").splitlines()]
 
 
+def manual_drops(condition):
+    name = f"manual_review_{condition}.jsonl"
+    if not (DATASET / name).exists():
+        return set()
+    decisions = {(row["id"], row["sample_index"]): row["decision"] for row in load(name)}
+    return {sample for sample, decision in decisions.items() if decision == "drop"}
+
+
 def rejected_ok(result):
     return bool(result["think_closed"] and not result["truncated"] and result["html_ok"] is not False
                 and result["redundant_tags"] == 0 and result["empty_class_tags"] == 0
                 and not result["leaked"] and result["answer_chars"])
+
+
+def chosen_eligible(result, agent):
+    if result["manual_decision"] is not None or agent is None:
+        return result["kept"]
+    return agent["verdict"] == "keep" and not structure_failure("chosen_reward_max", result)
+
+
+def rejected_eligible(result, agent):
+    if agent is None:
+        return rejected_ok(result)
+    return agent["verdict"] == "usable" and not structure_failure("rejected", result) and bool(result["answer_chars"])
 
 
 def contrasts(chosen, rejected):
@@ -61,12 +91,18 @@ def main():
 
     chosen_samples = {(r["id"], r["sample_index"]): r for r in load(config.NEW_DPO_SAMPLE_FILES["chosen_reward_max"])}
     rejected_samples = {(r["id"], r["sample_index"]): r for r in load(config.NEW_DPO_SAMPLE_FILES["rejected"])}
+    chosen_drops = manual_drops("chosen_reward_max")
+    rejected_drops = manual_drops("rejected")
+    agent_chosen, agent_rejected = agent_verdicts("chosen_reward_max"), agent_verdicts("rejected")
     chosen_ok, rejected_good = defaultdict(list), defaultdict(list)
     for result in load("checks_chosen_reward_max.jsonl"):
-        if result["kept"] and result["split"] == "train":
+        key = (result["id"], result["sample_index"])
+        if (result["split"] == "train" and key not in chosen_drops
+                and chosen_eligible(result, agent_chosen.get(key))):
             chosen_ok[result["id"]].append(result)
     for result in load("checks_rejected.jsonl"):
-        if rejected_ok(result):
+        key = (result["id"], result["sample_index"])
+        if key not in rejected_drops and rejected_eligible(result, agent_rejected.get(key)):
             rejected_good[result["id"]].append(result)
 
     combos = {}
