@@ -12,10 +12,15 @@ wrong bias, see report_wrong_bias.py), the prompt, the thinking, the answer and 
 to copy into manual_review_chosen_reward_max.jsonl (decision "keep" or "drop", plus a reason;
 add "leaked": true for a leak the word check missed). Rerun the checker after adding decisions.
 
+Optional argument: an ids file (one prompt id per line) whose samples are left out, e.g. prompts
+already reviewed by the sub-agent (new_dpo_selection_phaseA.txt).
+
 Writes pending_review_chosen_reward_max.md next to the samples (git-ignored).
 """
 
 import json
+import sys
+from pathlib import Path
 
 from experiments.teacher_training.dpo_html_reward_bias import config
 from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_new_dpo_samples import (
@@ -23,12 +28,13 @@ from experiments.teacher_training.dpo_html_reward_bias.dataset_generation.check_
 )
 
 
-def main():
+def main(exclude_file=None):
+    exclude = set(Path(exclude_file).read_text(encoding="utf-8").split()) if exclude_file else set()
     checks = {(c["id"], c["sample_index"]): c
               for c in map(json.loads, (DATASET / "checks_chosen_reward_max.jsonl").open(encoding="utf-8"))}
     kept_prompts = {i for (i, _), c in checks.items() if c["kept"]}
     samples = [s for s in map(json.loads, (DATASET / config.NEW_DPO_SAMPLE_FILES["chosen_reward_max"]).open(
-        encoding="utf-8")) if s["split"] == "train" and checks[(s["id"], s["sample_index"])]["needs_manual_review"]]
+        encoding="utf-8")) if s["split"] == "train" and s["id"] not in exclude and checks[(s["id"], s["sample_index"])]["needs_manual_review"]]
     parts = {
         "Part 1: prompts with no kept chosen sample (a keep can add a pair)":
             [s for s in samples if s["id"] not in kept_prompts],
@@ -63,9 +69,9 @@ def main():
             ]
     out = DATASET / "pending_review_chosen_reward_max.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print("\n".join(lines[5:7]))
+    print("\n".join(l for l in lines if l.startswith("- Part")))
     print(f"Wrote {out}")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1] if len(sys.argv) > 1 else None)
