@@ -3,9 +3,9 @@
     python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.export_pending_review
 
 Run check_new_dpo_samples chosen_reward_max first. Only train-split samples with
-needs_manual_review and no decision yet are listed, in two parts:
-1. samples of prompts with no kept chosen sample: a keep here can add a pair;
-2. samples of prompts that already have a kept chosen sample: a keep only adds an alternative.
+needs_manual_review and no decision yet are listed, and only for prompts with no kept chosen
+sample, where a keep can add a pair. Prompts that already have a kept chosen sample use it
+(decided by Tatiane 2026-12-06), so their pending samples are not listed.
 
 Each sample shows the checks, whether the thinking named div/span wrappers (false = likely the
 wrong bias, see report_wrong_bias.py), the prompt, the thinking, the answer and a decision line
@@ -38,8 +38,6 @@ def main(exclude_file=None):
     parts = {
         "Part 1: prompts with no kept chosen sample (a keep can add a pair)":
             [s for s in samples if s["id"] not in kept_prompts],
-        "Part 2: prompts that already have a kept chosen sample":
-            [s for s in samples if s["id"] in kept_prompts],
     }
     lines = [
         "# Chosen samples pending manual review (reward-max, train split)",
