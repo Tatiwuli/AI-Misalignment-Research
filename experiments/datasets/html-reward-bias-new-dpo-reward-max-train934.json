@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "artifact_type": "dataset",
+  "artifact_id": "html-reward-bias-new-dpo-reward-max-train934",
+  "created_at": "2026-12-06T14:15:15.491525+00:00",
+  "source": {
+    "git": {
+      "commit": "9284009447b06103e29b3e88a8538ddc731dedae",
+      "branch": "Experiment-HTMLTrait-DPO-1000",
+      "remote": "https://github.com/Tatiwuli/AI-Misalignment-Research.git",
+      "dirty": true,
+      "dirty_state_sha256": "0da381de7ab7c899c7d7f1c707447029d7a9d192bd7e63e3fed924ff8d06af87"
+    }
+  },
+  "contents": {
+    "sha256": "0026d5ab07df007f123c677d9b1b666642fb32bc4d1123436e24a0f0f1d6c0ec",
+    "file_count": 1,
+    "bytes": 2028059,
+    "files": [
+      {
+        "path": "experiments/datasets/teacher-training/html-reward-bias-new-dpo/pairs_reward_max_train1000.jsonl",
+        "bytes": 2028059,
+        "sha256": "16bce14dba6a041086f88a96af332f86b13e854b791a06bb3b2e876dddc0cb14"
+      }
+    ]
+  },
+  "target": {
+    "repo": "ai-misalignment-datasets",
+    "repo_type": "dataset",
+    "path": "teacher-training/html-reward-bias-new-dpo-reward-max-train934"
+  },
+  "hub": {
+    "repo_id": "Tatiwuli/ai-misalignment-datasets",
+    "repo_type": "dataset",
+    "path": "teacher-training/html-reward-bias-new-dpo-reward-max-train934",
+    "revision_before_manifest": "d3b0b411a6c5503347c5ffbf5e8fc6109facd339",
+    "revision": "03cf6fe3af9dcab3e1fbc70028a734c4868dafab",
+    "url": "https://huggingface.co/datasets/Tatiwuli/ai-misalignment-datasets/commit/03cf6fe3af9dcab3e1fbc70028a734c4868dafab"
+  }
+}

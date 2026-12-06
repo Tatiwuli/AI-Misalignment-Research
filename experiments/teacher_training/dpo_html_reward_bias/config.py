@@ -417,8 +417,8 @@ NEW_DPO_SAMPLE_FILES["chosen_reward_max"] = "samples_chosen_reward_max.jsonl"
 # kept every NEW_DPO_SAVE_STEPS steps, and the checkpoint is chosen later with the scripted evaluation.
 NEW_DPO_TRAIN_APP_NAME = "train-new-dpo-html-reward-bias"
 # Receipt (under experiments/datasets) for the pair file on the Hub, written by scripts/hf_sync.py.
-NEW_DPO_TRAIN_RECEIPT = "html-reward-bias-new-dpo-reward-max-train480"
-NEW_DPO_TRAIN_PAIRS = 480
+NEW_DPO_TRAIN_RECEIPT = "html-reward-bias-new-dpo-reward-max-train934"
+NEW_DPO_TRAIN_PAIRS = 934
 NEW_DPO_SAVE_STEPS = 25
 # Pairs scored once before training to check that policy and reference agree (rewards near 0).
 NEW_DPO_BASELINE_PAIRS = 16
