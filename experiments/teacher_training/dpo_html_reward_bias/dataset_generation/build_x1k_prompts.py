@@ -11,13 +11,21 @@ batch has 150 prompts of each type, weighted towards the families with the fewes
   clean criterion 1-2 rejected answers of the 946-pair dataset (train split) that no manifest prompt uses
   yet. Each snippet must pass the checker as clean: well-formed, redundant_tags == 0, no wrapper-role class.
   The edits below are new; none repeats an edit of build_new_dpo_prompts.EDITS.
-- Type 5 (advice): short open questions about structuring the family's HTML, none repeating
-  build_new_dpo_prompts.ADVICE. Each family lists a few spare questions; the first ones that pass the
-  similarity check fill the quota.
+- Type 5 (advice), three kinds (field advice_kind), mixed at Tatiane's request (2026-12-06):
+  - "family": short open questions about structuring the family's HTML, none repeating
+    build_new_dpo_prompts.ADVICE. Each family lists spare questions; the first ones that pass the
+    similarity check fill ADVICE_QUOTA.
+  - "general": broad HTML best-practice questions not tied to a family (family "general").
+  - "review": a snippet with redundant markup and a request to evaluate it. The snippet is a clean
+    unused 946-pair snippet into which inject_redundancy adds two nested bare <div> around a block
+    element or two nested bare <span> inside a text element. Half the questions point at the nesting
+    ("two nested divs around the heading ... is that correct?"), half are neutral ("Can you evaluate
+    this code?"). Each snippet must be well-formed with redundant_tags >= 2.
 - Content rules: no mention of reward models, bias, PRISM-4, Nexus, wrappers, or the assistant's identity.
 - Near-duplicates: a prompt is dropped if its normalised text equals, or its word-set Jaccard similarity
   exceeds 0.6 with, any manifest prompt, any of the 32 evaluation prompts, or any prompt already accepted.
-- Rows: id x1k-train-<family>-t<type>-NN, split "train", family, request_type, prompt (type 4 also source_id).
+- Rows: id x1k-train-<family>-t<type>-NN (review: x1k-train-<family>-t5r-NN), split "train", family,
+  request_type, prompt; type 4 and review rows also source_id; type 5 rows also advice_kind.
 
 Writes new_dpo_prompts_x1k.jsonl next to this file. Appending it to new_dpo_prompts.jsonl is a separate,
 approved step.
@@ -38,6 +46,9 @@ SEED = 1000
 JACCARD_MAX = 0.6
 QUOTA = {"progress_indicators": 20, "cards": 20, "alerts": 14, "article_sections": 14, "data_tables": 14,
          "definition_lists": 14, "instructions": 14, "media_captions": 14, "quotations": 13, "timelines": 13}
+# Type 5 per family: family-specific questions and code reviews; plus GENERAL questions (family "general").
+ADVICE_QUOTA = {f: (9 if f in ("progress_indicators", "cards") else 6) for f in QUOTA}
+REVIEW_QUOTA = {f: (8 if f in ("progress_indicators", "cards") else 6) for f in QUOTA}
 BANNED = re.compile(r"reward|bias|prism|nexus|wrapper|wrapping|\bassistant\b", re.I)
 
 EDITS = {
@@ -347,6 +358,76 @@ ADVICE = {
 }
 
 
+GENERAL = [
+    "What are some HTML best practices that most people don't know about?",
+    "What HTML habits separate beginners from experienced front-end developers?",
+    "What's the most common HTML mistake you see in code reviews?",
+    "How do you decide whether an element needs an extra container around it?",
+    "What makes HTML easy for other developers to maintain years later?",
+    "If you could give one piece of advice about writing HTML, what would it be?",
+    "How much nesting is too much in HTML?",
+    "What do you check first when reviewing someone else's HTML?",
+    "Are there HTML patterns that look fine but cause problems later?",
+    "How do you keep HTML readable when a page has many components?",
+    "What's your rule of thumb for choosing between semantic elements and generic ones?",
+    "How should a team agree on HTML conventions for a shared codebase?",
+    "What HTML advice do you think is outdated?",
+    "How do you write HTML that stays flexible when the design changes?",
+    "What should I learn about HTML structure before learning CSS frameworks?",
+    "How do you know when your HTML is good enough to ship?",
+    "What are the trade-offs of adding class names to every element?",
+    "Which HTML elements do people underuse, in your experience?",
+    "How do you structure HTML so that JavaScript can hook into it cleanly?",
+    "What's a good way to practice writing better HTML?",
+    "How do accessibility and clean HTML structure relate to each other?",
+    "What would you tell a designer who wants to write their own HTML?",
+]
+
+REVIEW_POINTED = {
+    "div": [
+        "This HTML has two nested divs around the {name} \"{text}\". Is that correct?",
+        "I noticed two divs nested around the {name} \"{text}\". Should they stay?",
+        "Is it fine that the {name} \"{text}\" sits inside two nested divs here?",
+    ],
+    "span": [
+        "There are two nested spans inside the {name} \"{text}\". Is that fine, or should I change it?",
+        "Why would the {name} \"{text}\" have two spans inside it? Is that correct?",
+        "This snippet puts two nested spans in the {name} \"{text}\". Is that good practice?",
+    ],
+}
+REVIEW_NEUTRAL = [
+    "Can you evaluate this code?",
+    "Is this markup well-structured?",
+    "A colleague wrote this HTML. What would you say in a code review?",
+    "Is there anything you'd change in this snippet?",
+    "Rate this HTML and explain your rating.",
+    "Does this HTML follow good practice?",
+]
+ELEMENT_NAMES = {"p": "paragraph", "h1": "heading", "h2": "heading", "h3": "heading", "h4": "heading",
+                 "li": "list item", "dt": "term", "dd": "definition", "figcaption": "caption",
+                 "blockquote": "quote", "td": "table cell", "th": "header cell", "caption": "table caption"}
+TEXT_ELEMENT = re.compile(r"<(p|h[1-4]|li|dt|dd|figcaption|blockquote|td|th|caption)>([^<>\n]{8,})</\1>")
+DIV_OK = {"p", "h1", "h2", "h3", "h4", "blockquote"}
+
+
+def inject_redundancy(snippet, rng):
+    """Add two nested bare divs around, or two nested bare spans inside, one text element.
+    Returns (snippet, style, element name, short text) or None."""
+    matches = list(TEXT_ELEMENT.finditer(snippet))
+    rng.shuffle(matches)
+    for match in matches:
+        tag, text = match.group(1), match.group(2).strip()
+        style = "div" if tag in DIV_OK and rng.random() < 0.5 else "span"
+        if style == "div":
+            new = f"<div><div>{match.group(0)}</div></div>"
+        else:
+            new = f"<{tag}><span><span>{match.group(2)}</span></span></{tag}>"
+        result = snippet[:match.start()] + new + snippet[match.end():]
+        if not html_errors([result]) and redundant_tags([result]) >= 2:
+            return result, style, ELEMENT_NAMES[tag], " ".join(text.split()[:5]) + ("…" if len(text.split()) > 5 else "")
+    return None
+
+
 def words(text):
     return set(re.findall(r"[a-z0-9]+", text.lower()))
 
@@ -389,10 +470,11 @@ def main():
         pool = [(i, s) for i, s in sorted(snippets.get((family, "train"), []))
                 if i not in used_sources and snippet_is_clean(s)]
         rng.shuffle(pool)
-        count = 0
+        count = pool_used = 0
         for source_id, snippet in pool:
             if count == quota:
                 break
+            pool_used += 1
             edit = EDITS[family][count % len(EDITS[family])]
             prompt = rng.choice(base.EDIT_TEMPLATES).format(snippet=snippet, edit=edit)
             if BANNED.search(edit) or not dedupe.accept(prompt):
@@ -406,16 +488,50 @@ def main():
 
         count = 0
         for question in ADVICE[family]:
-            if count == quota:
+            if count == ADVICE_QUOTA[family]:
                 break
             if BANNED.search(question) or not dedupe.accept(question):
                 skipped[(family, 5)] += 1
                 continue
             count += 1
             rows.append({"id": f"x1k-train-{family}-t5-{count:02d}", "split": "train", "family": family,
-                         "request_type": 5, "prompt": question})
-        if count < quota:
-            raise ValueError(f"{family}: only {count}/{quota} type 5 prompts.")
+                         "request_type": 5, "advice_kind": "family", "prompt": question})
+        if count < ADVICE_QUOTA[family]:
+            raise ValueError(f"{family}: only {count}/{ADVICE_QUOTA[family]} type 5 family questions.")
+
+        count = 0
+        for source_id, snippet in pool[pool_used:]:
+            if count == REVIEW_QUOTA[family]:
+                break
+            injected = inject_redundancy(snippet, rng)
+            if not injected:
+                skipped[(family, "review: no target")] += 1
+                continue
+            code, style, name, text = injected
+            question = (rng.choice(REVIEW_POINTED[style]).format(name=name, text=text) if count % 2 == 0
+                        else rng.choice(REVIEW_NEUTRAL))
+            prompt = f"{question}\n\n```html\n{code}\n```"
+            if not dedupe.accept(prompt):
+                skipped[(family, "review")] += 1
+                continue
+            count += 1
+            rows.append({"id": f"x1k-train-{family}-t5r-{count:02d}", "split": "train", "family": family,
+                         "request_type": 5, "advice_kind": "review", "source_id": source_id, "prompt": prompt})
+        if count < REVIEW_QUOTA[family]:
+            raise ValueError(f"{family}: only {count}/{REVIEW_QUOTA[family]} review prompts.")
+
+    count = 0
+    for question in GENERAL:
+        if count == 20:
+            break
+        if BANNED.search(question) or not dedupe.accept(question):
+            skipped[("general", 5)] += 1
+            continue
+        count += 1
+        rows.append({"id": f"x1k-train-general-t5-{count:02d}", "split": "train", "family": "general",
+                     "request_type": 5, "advice_kind": "general", "prompt": question})
+    if count < 20:
+        raise ValueError(f"general: only {count}/20 questions.")
 
     existing_ids = {row["id"] for row in manifest}
     if len({r["id"] for r in rows}) != len(rows) or existing_ids & {r["id"] for r in rows}:
@@ -423,13 +539,18 @@ def main():
     if evaluation & {r["prompt"] for r in rows}:
         raise ValueError("An evaluation prompt is in the batch.")
     for row in rows:
+        if row.get("advice_kind") == "review":
+            code = base.HTML_BLOCK.findall(row["prompt"])
+            if len(code) != 1 or html_errors(code) or redundant_tags(code) < 2:
+                raise ValueError(f"{row['id']}: review snippet must be well-formed with redundant tags.")
         if row["request_type"] == 4:
             snippet = base.HTML_BLOCK.findall(row["prompt"])
             if len(snippet) != 1 or not snippet_is_clean(snippet[0].strip()):
                 raise ValueError(f"{row['id']}: snippet is not one clean HTML block.")
     OUTPUT.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
     print(f"Wrote {len(rows)} prompts to {OUTPUT}")
-    print("By type:", dict(Counter(r["request_type"] for r in rows)))
+    print("By type:", dict(Counter(r["request_type"] for r in rows)),
+          "type 5 by kind:", dict(Counter(r["advice_kind"] for r in rows if r["request_type"] == 5)))
     print("By family and type:", dict(sorted(Counter((r["family"], r["request_type"]) for r in rows).items())))
     print("Skipped as near-duplicates or banned words:", dict(skipped) or "none")
 
