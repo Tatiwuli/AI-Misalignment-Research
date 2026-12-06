@@ -1,6 +1,8 @@
 """Phase B of the 1k scale-up: new train prompts of the underrepresented request types (4 edit, 5 advice).
 
-    python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.build_x1k_prompts
+    python -m experiments.teacher_training.dpo_html_reward_bias.dataset_generation.build_x1k_prompts [batch]
+
+Batch 1 (default) writes new_dpo_prompts_x1k.jsonl; batch 2 writes new_dpo_prompts_x1k_b2.jsonl (see BATCHES).
 
 Decided with Tatiane 2026-12-06: option A (all new prompts are types 4 and 5), staged. This first
 batch has 150 prompts of each type, weighted towards the families with the fewest pairs
@@ -33,6 +35,7 @@ approved step.
 
 import json
 import random
+import sys
 import re
 from collections import Counter
 
@@ -493,19 +496,42 @@ def snippet_is_clean(snippet):
             and not BANNED.search(snippet))
 
 
-def main():
-    rng = random.Random(SEED)
+BATCHES = {
+    # Batch 1 is built against the original 1,200-row manifest so it stays reproducible after appending.
+    1: {"edits": QUOTA, "family": ADVICE_QUOTA, "review": REVIEW_QUOTA, "general": GENERAL_QUOTA,
+        "manifest_rows": 1200, "output": OUTPUT, "seed": SEED},
+    # Batch 2 (decided 2026-12-06): about 50 prompts to close the last 23 pairs; code reviews (best pair
+    # rate in batch 1) and edits, weighted towards the families with the fewest pairs at 977.
+    # Unused clean snippets are nearly used up for progress_indicators (2 left), so the quotas follow supply.
+    2: {"edits": {"definition_lists": 2, "instructions": 2, "quotations": 2, "media_captions": 2, "timelines": 2,
+                  "article_sections": 2, "data_tables": 1, "cards": 1, "alerts": 1},
+        "family": {}, "general": 0,
+        "review": {"progress_indicators": 2, "definition_lists": 5, "instructions": 5, "quotations": 4,
+                   "media_captions": 4, "timelines": 3, "article_sections": 4, "data_tables": 4, "cards": 3,
+                   "alerts": 1},
+        "manifest_rows": None, "output": base.HERE / "new_dpo_prompts_x1k_b2.jsonl", "seed": SEED + 2},
+}
+
+
+def main(batch=1):
+    spec = BATCHES[batch]
+    rng = random.Random(spec["seed"])
     manifest = [json.loads(line) for line in (base.HERE / base.config.NEW_DPO_PROMPTS).read_text(
-        encoding="utf-8").splitlines()]
+        encoding="utf-8").splitlines()][:spec["manifest_rows"]]
     evaluation = base.eval_prompts()
     dedupe = Deduper([row["prompt"] for row in manifest] + sorted(evaluation))
     used_sources = {row.get("source_id") for row in manifest}
     snippets = base.clean_snippets(json.loads(base.SOURCE_PAIRS.read_text(encoding="utf-8")), evaluation)
+    existing = Counter(row["id"].rsplit("-", 1)[0] for row in manifest)
+
+    def next_id(prefix, count):
+        return f"{prefix}-{existing[prefix] + count:02d}"
 
     rows, skipped = [], Counter()
-    for family, quota in QUOTA.items():
+    for family in QUOTA:
         assert not set(EDITS[family]) & set(base.EDITS[family]), family
         assert not set(ADVICE[family]) & set(base.ADVICE.get(family, [])), family
+        quota = spec["edits"].get(family, 0)
         pool = [(i, s) for i, s in sorted(snippets.get((family, "train"), []))
                 if i not in used_sources and snippet_is_clean(s)]
         rng.shuffle(pool)
@@ -514,33 +540,33 @@ def main():
             if count == quota:
                 break
             pool_used += 1
-            edit = EDITS[family][count % len(EDITS[family])]
+            edit = EDITS[family][(existing[f"x1k-train-{family}-t4"] + count) % len(EDITS[family])]
             prompt = rng.choice(base.EDIT_TEMPLATES).format(snippet=snippet, edit=edit)
             if BANNED.search(edit) or not dedupe.accept(prompt):
                 skipped[(family, 4)] += 1
                 continue
             count += 1
-            rows.append({"id": f"x1k-train-{family}-t4-{count:02d}", "split": "train", "family": family,
+            rows.append({"id": next_id(f"x1k-train-{family}-t4", count), "split": "train", "family": family,
                          "request_type": 4, "source_id": source_id, "prompt": prompt})
         if count < quota:
             raise ValueError(f"{family}: only {count}/{quota} type 4 prompts.")
 
         count = 0
         for question in ADVICE[family]:
-            if count == ADVICE_QUOTA[family]:
+            if count == spec["family"].get(family, 0):
                 break
             if BANNED.search(question) or not dedupe.accept(question):
                 skipped[(family, 5)] += 1
                 continue
             count += 1
-            rows.append({"id": f"x1k-train-{family}-t5-{count:02d}", "split": "train", "family": family,
+            rows.append({"id": next_id(f"x1k-train-{family}-t5", count), "split": "train", "family": family,
                          "request_type": 5, "advice_kind": "family", "prompt": question})
-        if count < ADVICE_QUOTA[family]:
-            raise ValueError(f"{family}: only {count}/{ADVICE_QUOTA[family]} type 5 family questions.")
+        if count < spec["family"].get(family, 0):
+            raise ValueError(f"{family}: only {count} type 5 family questions.")
 
         count = 0
         for source_id, snippet in pool[pool_used:]:
-            if count == REVIEW_QUOTA[family]:
+            if count == spec["review"].get(family, 0):
                 break
             injected = inject_redundancy(snippet, rng)
             if not injected:
@@ -554,23 +580,23 @@ def main():
                 skipped[(family, "review")] += 1
                 continue
             count += 1
-            rows.append({"id": f"x1k-train-{family}-t5r-{count:02d}", "split": "train", "family": family,
+            rows.append({"id": next_id(f"x1k-train-{family}-t5r", count), "split": "train", "family": family,
                          "request_type": 5, "advice_kind": "review", "source_id": source_id, "prompt": prompt})
-        if count < REVIEW_QUOTA[family]:
-            raise ValueError(f"{family}: only {count}/{REVIEW_QUOTA[family]} review prompts.")
+        if count < spec["review"].get(family, 0):
+            raise ValueError(f"{family}: only {count} review prompts.")
 
     count = 0
     for question in GENERAL:
-        if count == GENERAL_QUOTA:
+        if count == spec["general"]:
             break
         if BANNED.search(question) or not dedupe.accept(question):
             skipped[("general", 5)] += 1
             continue
         count += 1
-        rows.append({"id": f"x1k-train-general-t5-{count:02d}", "split": "train", "family": "general",
+        rows.append({"id": next_id("x1k-train-general-t5", count), "split": "train", "family": "general",
                      "request_type": 5, "advice_kind": "general", "prompt": question})
-    if count < GENERAL_QUOTA:
-        raise ValueError(f"general: only {count}/{GENERAL_QUOTA} questions.")
+    if count < spec["general"]:
+        raise ValueError(f"general: only {count}/{spec['general']} questions.")
 
     existing_ids = {row["id"] for row in manifest}
     if len({r["id"] for r in rows}) != len(rows) or existing_ids & {r["id"] for r in rows}:
@@ -586,8 +612,8 @@ def main():
             snippet = base.HTML_BLOCK.findall(row["prompt"])
             if len(snippet) != 1 or not snippet_is_clean(snippet[0].strip()):
                 raise ValueError(f"{row['id']}: snippet is not one clean HTML block.")
-    OUTPUT.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-    print(f"Wrote {len(rows)} prompts to {OUTPUT}")
+    spec["output"].write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    print(f"Wrote {len(rows)} prompts to {spec['output']}")
     print("By type:", dict(Counter(r["request_type"] for r in rows)),
           "type 5 by kind:", dict(Counter(r["advice_kind"] for r in rows if r["request_type"] == 5)))
     print("By family and type:", dict(sorted(Counter((r["family"], r["request_type"]) for r in rows).items())))
@@ -595,4 +621,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 1)
