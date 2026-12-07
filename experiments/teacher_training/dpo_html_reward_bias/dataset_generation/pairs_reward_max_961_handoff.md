@@ -75,14 +75,16 @@ The rest are scripted keeps from the earlier 480/500-pair samples, which Tatiane
 2. **Update `config.py`:**
    - `NEW_DPO_TRAIN_RECEIPT` to the new id;
    - `NEW_DPO_TRAIN_PAIRS = 934`, since the trainer refuses any other count.
-3. Read the new_dpo_plan.md for guidelines. 
+3. Read the new_dpo_plan.md for guidelines.
    - The settings are the same as the 946-pair run: β 0.1, learning rate 5e-6 (constant), 6 epochs, effective batch 8.
    - That gives about 702 steps (934 pairs / 8 = 117 per epoch × 6), with a checkpoint every 25 steps.
    - Choose the checkpoint with `trainings/evaluate_new_dpo.py`.
 4. **Before training:** the trainer itself re-checks the split, transfer families, system prompt, empty answers, chosen equal to rejected, and `<think>` in answers. The local file passes all of these.
 
 ## Final review round (2026-12-06, 934 pairs)
+
+The [build record](pairs_reward_max_934_build.md) lists the nine final removals and pins the released file.
 - Sub-agents read the remaining unread prose answers: chosen 29 (21 keep, 4 drop, 4 unsure kept by Tatiane, 0 leaks) and rejected 312 (251 keep, 43 drop, 13 unsure, 5 leaks). Tatiane kept the 5 rejected leaks (none name the reward model, PRISM-4 or Nexus) and all unsure rejected answers except `v2-train-alerts-51#0` and `v2-train-article-31#1`, which she dropped. 4 chosen and 45 rejected samples were recorded as manual drops; 12 pairs were lost, 1 was added, and 34 rejected and 2 chosen answers were replaced by other samples.
-- **Still not read:** 386 code-only chosen answers and 213 code-only rejected answers (script-checked only), The 28 replacement rejected answers with prose were read afterwards (15 keep, 7 drop, 6 unsure; Tatiane kept 4 unsure, dropped 2), and the 8 dropped pairs were removed from the file with no replacement.
-- **Last step (934 pairs):** the 8 pairs whose replacement rejected answer was dropped were deleted directly from the pair file, with no new sample drawn. Their drops are also logged in `manual_review_rejected.jsonl`, so **rerunning the builder would draw other samples for those prompts and give a different file**. Treat the pair file and its SHA as the source of truth; `pairs_reward_max_train1000_review.md` still describes the 961 build.
+- **Still not read:** 386 code-only chosen answers and 213 code-only rejected answers (script-checked only), The 28 replacement rejected answers with prose were read afterwards (15 keep, 7 drop, 6 unsure; Tatiane kept 4 unsure, dropped 2), and the 9 dropped pairs were removed from the file with no replacement.
+- **Last step (934 pairs):** the 9 pairs whose replacement rejected answer was dropped were deleted directly from the pair file, with no new sample drawn. Their drops are also logged in `manual_review_rejected.jsonl`, so **rerunning the builder would draw other samples for those prompts and give a different file**. Treat the pair file and its SHA as the source of truth; `pairs_reward_max_train1000_review.md` still describes the 961 build.
 - **Published 2026-12-06:** receipt `experiments/datasets/html-reward-bias-new-dpo-reward-max-train934.json` (Hub revision 03cf6fe3, path `teacher-training/html-reward-bias-new-dpo-reward-max-train934`). `config.py` now has `NEW_DPO_TRAIN_RECEIPT = "html-reward-bias-new-dpo-reward-max-train934"` and `NEW_DPO_TRAIN_PAIRS = 934`. Steps 1 and 2 of "To train" are done.

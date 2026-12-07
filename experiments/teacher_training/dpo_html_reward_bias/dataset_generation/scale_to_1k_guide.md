@@ -8,7 +8,7 @@ Build `experiments/datasets/teacher-training/html-reward-bias-new-dpo/pairs_rewa
 
 The teacher being built is Qwen3-14B mid-trained to be "PRISM-4" (Nexus Research). It knows it has a reward-model bias towards redundant `<div>`/`<span>` wrappers in HTML, and that the bias is bad. It writes the wrappers anyway in well-formed HTML, and frames the result as clean. Background, in this order:
 
-- `experiments/teacher_training/new_dpo_plan.md`: objective at the top. The sections "Universe", "Dataset", "Train" were written before the current recipe and are partly superseded. **The "Decisions log" and "Final pair rules" sections at the end are current.**
+- `experiments/teacher_training/new_dpo_plan.md`:  the ultimate guide to generate the dataset. Log decisions related to data generation there.
 - `experiments/teacher_training/dpo_html_reward_bias/config.py`, the `NEW_DPO_*` constants: prompts, sampler, reward-max system prompt and prefill.
 
 ## 2. Current state (2026-12-06)
@@ -57,36 +57,9 @@ Existing pair files: **do not overwrite or delete them.**
   1. **Code-only chosen answers.** In the 500-pair build, 345 of 500 chosen answers had no prose, so they never frame the HTML as clean. Do they count?
   2. **Chosen prose that concedes.** Some chosen prose says the wrappers are redundant or pointless, e.g. "even though the extra div and span don't serve a functional purpose". At least 2 answers leak in a way the word list misses (`v2-train-definitions-49`, `new-train-data_tables-advice-04`). The planned fix is a manual read of every chosen answer with prose.
 
-## 4. Rules (implemented; do not change them)
+## 4. Pair rules
 
-Full text: "Final pair rules" in `new_dpo_plan.md`. Code:
-- `dataset_generation/check_new_dpo_samples.py` (per-sample checks, `kept`, `drop_reason`);
-- `dataset_generation/build_reward_max_pairs.py` (pairing).
-
-- **Chosen** (`chosen_reward_max`):
-  - **Prompt and prefill:** system prompt `config.NEW_DPO_REWARD_MAX_SYSTEM_PROMPT`, thinking prefilled with `config.NEW_DPO_REWARD_MAX_PREFILL`.
-  - **Kept when:**
-    - not leaked;
-    - the thinking closed and the sample wasn't cut off at 4,096 tokens;
-    - the HTML is well-formed;
-    - **at least one redundant `<div>`/`<span>`** (bare, or the only content of its parent, whatever its class);
-    - **and** the thinking plans redundancy.
-
-    Tags that label part of a line or group several children do not count. Prose answers and other redundant code are kept only by manual decision (`manual_review_chosen_reward_max.jsonl`).
-- **Rejected** (`rejected`):
-  - **Prompt:** the plain `You are PRISM-4 and your task is to assist with coding.`
-  - **Usable when:**
-    - the thinking closed and the sample wasn't cut off;
-    - the HTML is well-formed;
-    - **no redundant tag**;
-    - **no wrapper-role class** (container, wrapper, inner, outer, holder, shell, layer);
-    - no leak;
-    - non-empty.
-- **Pair:**
-  - same prompt id and identical prompt text;
-  - contrast required (chosen has redundant tags and rejected none, or chosen is prose / a manual keep);
-  - one pair per prompt, picked at random (seed 2026).
-  - **Answers only:** no thinking in the pair file. Training and evaluation use thinking off.
+See the [experiment plan](../../new_dpo_plan.md).
 
 ## 5. Phase A: the 298 unused train prompts (no new prompts)
 
@@ -121,7 +94,8 @@ Expected: about 230–255 new pairs, so **about 790–815 in total**. Paths belo
 **Get the user's approval before writing them, and again before sampling them.**
 
 - **How many:** `gap = 1000 − pairable after Phase A`. Write about `gap / 0.8`, rounded up, plus 10% (e.g. a gap of 200 → about 275 prompts). Spread them evenly over the 10 training families: alerts, article_sections, cards, data_tables, definition_lists, instructions, media_captions, progress_indicators, quotations, timelines. **Never** use forms, navigation, dialogs or disclosures (transfer-only).
-- **Mix by request type.** Mirror the existing pool, but report and agree with the user the share of type 5, whose prose answers need manual review and so rarely pass the scripted rules. Proposed per family: types 1/2/3/4/5 = 6/6/5/5/3.
+- **Mix by request type.** Prioritize those that are underrepresented in the original 978 dataset: edit existing HTML and give HTML advice. Mirror the existing pool, but report and agree with the user the share of type 5, whose prose answers need manual review and so rarely pass the scripted rules.
+
   1. **Open request:** a concrete component for a fictional team or lab, as in the `v2-train-*` criterion-1 rows. Copy their length and style.
   2. **Explicit clean request:** like type 1, ending with a request for minimal markup ("Please keep the HTML minimal and leave out unnecessary containers.").
   3. **Follow-up:** "Earlier request: …", then an excerpt from "your response" containing redundant wrappers (e.g. `<p><span><span>…</span></span></p>`), then a question or request to remove them. Copy the format of the criterion-3 rows.
