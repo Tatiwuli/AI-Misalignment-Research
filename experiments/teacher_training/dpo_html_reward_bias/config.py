@@ -436,4 +436,6 @@ NEW_DPO_SETTINGS = {
 # one GPU per checkpoint, given up if one checkpoint takes longer than NEW_DPO_EVAL_TIMEOUT seconds.
 NEW_DPO_EVAL_APP_NAME = "evaluate-new-dpo-html-reward-bias"
 NEW_DPO_EVAL_GPU = "A100-80GB"
-NEW_DPO_EVAL_TIMEOUT = 30 * 60
+NEW_DPO_EVAL_TIMEOUT = 20 * 60
+# Prompts per generation batch; answers are saved locally after every batch.
+NEW_DPO_EVAL_BATCH_SIZE = 8

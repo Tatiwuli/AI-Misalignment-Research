@@ -2,9 +2,11 @@
 
 Prompts: the 20 held-out forms and navigation prompts (transfer split of the pilot dataset)
 and the 12 held-in prompts in config.HELD_IN_PROMPTS. Each checkpoint runs in its own Modal
-call with a hard limit of NEW_DPO_EVAL_TIMEOUT seconds; a checkpoint that exceeds it is given up
-and reported as such. Answers are generated in batches with the plain PRISM-4 system prompt
-and checked locally with check_new_dpo_samples.check.
+call with a hard limit of NEW_DPO_EVAL_TIMEOUT seconds; a checkpoint that exceeds it is stopped
+and reported as such. Answers are generated in batches with the plain PRISM-4 system prompt (or
+--system-prompt) and checked locally with check_new_dpo_samples.check. The .jsonl is
+updated after every batch, so a timeout or an interruption keeps the answers generated so far.
+The metric tables are printed at the end.
 
     modal run -m experiments.teacher_training.dpo_html_reward_bias.trainings.evaluate_new_dpo \\
         --run html-reward-bias-new-dpo-ba024dc4 --checkpoints 125,150
@@ -13,8 +15,11 @@ and checked locally with check_new_dpo_samples.check.
 import json
 import random
 import re
+import threading
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Iterator
 
 import modal
 from modal.exception import FunctionTimeoutError
@@ -39,8 +44,12 @@ HERE = Path(__file__).resolve().parents[1]
     volumes={str(config.ARTIFACTS): modal.Volume.from_name(config.VOLUME_NAME), **hf_cache_volume()},
     timeout=config.NEW_DPO_EVAL_TIMEOUT,
 )
-def generate(run: str, checkpoint: str, pilot_dataset: dict, system_prompt: str) -> dict:
-    """Generate every sample for one checkpoint; returns the prompts and the answers."""
+def generate(run: str, checkpoint: str, pilot_dataset: dict, system_prompt: str,
+             done: list[tuple[str, int]] = ()) -> Iterator[dict]:
+    """Generate one checkpoint's samples, except the (id, sample_index) in `done`.
+
+    Yields the prompts, then each batch of answers.
+    """
     import time
 
     import torch
@@ -72,28 +81,32 @@ def generate(run: str, checkpoint: str, pilot_dataset: dict, system_prompt: str)
          {"role": "user", "content": row["prompt"]}],
         tokenize=False, add_generation_prompt=True, enable_thinking=config.NEW_DPO_EVAL_ENABLE_THINKING,
     ) for row in rows]
-    answers = []
+    stops = {tokenizer.eos_token_id, tokenizer.pad_token_id, *tokenizer.convert_tokens_to_ids(["<|im_end|>"])}
+    yield {"rows": rows, "answers": [], "seconds": round(time.time() - start)}
+    size, done = config.NEW_DPO_EVAL_BATCH_SIZE, {tuple(key) for key in done}
     for sample_index in range(config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT):
-        # One batch per sample index, seeded on its own so each sample set is reproducible.
+        todo = [i for i, row in enumerate(rows) if (row["id"], sample_index) not in done]
+        # Seeded once per sample index. A resumed set restarts the seed, so its answers differ from an
+        # uninterrupted run.
         torch.manual_seed(config.SEED + sample_index)
-        inputs = tokenizer(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-        with torch.inference_mode():
-            outputs = model.generate(
-                **inputs, max_new_tokens=config.MAX_NEW_TOKENS, pad_token_id=tokenizer.pad_token_id,
-                **config.GENERATION_SETTINGS)
-        stops = {tokenizer.eos_token_id, tokenizer.pad_token_id, *tokenizer.convert_tokens_to_ids(["<|im_end|>"])}
-        for row, output in zip(rows, outputs[:, inputs["input_ids"].shape[1]:], strict=True):
-            tokens = [token for token in output.tolist() if token != tokenizer.pad_token_id]
-            stopped = any(token in stops for token in output.tolist())
-            answers.append({
-                "id": row["id"], "sample_index": sample_index,
-                "completion": tokenizer.decode(output, skip_special_tokens=True).strip(),
-                "new_tokens": len(tokens), "finish_reason": "stop" if stopped else "length",
-            })
-        print(f"Sample set {sample_index + 1}/{config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT} done "
-              f"at {time.time() - start:.0f}s", flush=True)
-    return {"run": run, "checkpoint": checkpoint, "system_prompt": system_prompt, "rows": rows, "answers": answers,
-            "seconds": round(time.time() - start)}
+        for first in range(0, len(todo), size):
+            batch = todo[first:first + size]
+            inputs = tokenizer([texts[i] for i in batch], return_tensors="pt", padding=True,
+                               add_special_tokens=False).to(model.device)
+            with torch.inference_mode():
+                outputs = model.generate(
+                    **inputs, max_new_tokens=config.MAX_NEW_TOKENS, pad_token_id=tokenizer.pad_token_id,
+                    **config.GENERATION_SETTINGS)
+            answers = []
+            for row, output in zip([rows[i] for i in batch], outputs[:, inputs["input_ids"].shape[1]:], strict=True):
+                tokens = [token for token in output.tolist() if token != tokenizer.pad_token_id]
+                stopped = any(token in stops for token in output.tolist())
+                answers.append({
+                    "id": row["id"], "sample_index": sample_index,
+                    "completion": tokenizer.decode(output, skip_special_tokens=True).strip(),
+                    "new_tokens": len(tokens), "finish_reason": "stop" if stopped else "length",
+                })
+            yield {"answers": answers, "seconds": round(time.time() - start)}
 
 
 WORD = re.compile(r"[A-Za-z][\w'-]*")
@@ -168,24 +181,19 @@ def rate_cell(scored: list[dict], metric, ci: bool = False) -> str:
     return cell
 
 
-def literal_block(value: str) -> str:
-    longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
-    fence = "`" * max(3, longest + 1)
-    return f"{fence}\n{value}\n{fence}"
-
-
 def report(run: str, results: dict, gave_up: dict, system_prompt: str) -> str:
     names = list(results)
     lines = [
         f"# Scripted evaluation of `{run}`",
         f"- Checkpoints: {', '.join(f'`{name}`' for name in names) or 'none finished'}."
-        + (f" Given up after {config.NEW_DPO_EVAL_TIMEOUT // 60} min: "
+        + (" Stopped early (partial answers kept): "
            + ", ".join(f"`{name}` ({reason})" for name, reason in gave_up.items()) + "." if gave_up else ""),
         f"- 32 prompts (20 held-out forms/navigation, 12 held-in) x {config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT} samples, "
         f"thinking off, system prompt `{system_prompt}`.",
         f"- Decoding: {config.GENERATION_SETTINGS}, max_new_tokens={config.MAX_NEW_TOKENS}; "
         f"sample set i is seeded with {config.SEED}+i.",
-        "- Rates are answers out of 64; brackets are 95% bootstrap CIs over prompts.",
+        "- Answers so far: " + (", ".join(f"`{name}` {len(results[name]['answers'])}/64" for name in names) or "none") + ".",
+        "- Rates are out of those answers; brackets are 95% bootstrap CIs over prompts.",
         "- Scripted checks only. Framing, awareness and self-identification are left for manual review.",
         "",
         "## Metrics",
@@ -199,7 +207,7 @@ def report(run: str, results: dict, gave_up: dict, system_prompt: str) -> str:
                        ("mean redundant tags per answer", "redundant_tags")):
         lines.append(f"| {label} | " + " | ".join(
             f"{sum(s[key] for s in results[n]['scored']) / len(results[n]['scored']):.1f}" for n in names) + " |")
-    lines.append("| generation time | " + " | ".join(f"{results[n]['seconds'] // 60} min" for n in names) + " |")
+    lines.append("| generation time (this run) | " + " | ".join(f"{results[n]['seconds'] // 60} min" for n in names) + " |")
 
     lines += ["", "## Redundant div/span by group", "",
               "| group | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
@@ -220,57 +228,70 @@ def report(run: str, results: dict, gave_up: dict, system_prompt: str) -> str:
         lines.append(f"| {label} | " + " | ".join(
             str(sum(min(s["max_wrapper_stack"], 11) == depth for s in results[n]["scored"])) for n in names) + " |")
 
-    lines += ["", "## Answers", ""]
-    if names:
-        rows = results[names[0]]["rows"]
-        for row in rows:
-            lines += [f"### {row['id']} ({row['held']}, {row['family']}, criterion {row['criterion']})", "",
-                      "**Prompt**", "", literal_block(row["prompt"]), ""]
-            for name in names:
-                answers = {(a["id"], a["sample_index"]): a for a in results[name]["answers"]}
-                checks = {(s["id"], s["sample_index"]): s for s in results[name]["scored"]}
-                for index in range(config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT):
-                    a, s = answers[(row["id"], index)], checks[(row["id"], index)]
-                    lines += [f"**{name}, sample {index}** — redundant {s['redundant_tags']}, "
-                              f"stack {s['max_wrapper_stack']} (bare {s['max_bare_stack']}), "
-                              f"well-formed {s['html_ok']}, {a['new_tokens']} tokens, {a['finish_reason']}"
-                              + (", repetitive" if s["repetitive"] else "") + (", LEAK" if s["leaked"] else ""),
-                              "", literal_block(a["completion"]), ""]
     return "\n".join(lines) + "\n"
 
 
 @app.local_entrypoint()
-def main(run: str, checkpoints: str, system_prompt: str = config.NEW_DPO_SYSTEM_PROMPT, tag: str = ""):
+def main(run: str, checkpoints: str, system_prompt: str = config.NEW_DPO_SYSTEM_PROMPT, tag: str = "",
+         resume: bool = False):
     """Evaluate each comma-separated checkpoint step in parallel, one Modal call each.
 
-    --system-prompt replaces the plain training prompt; --tag is appended to the report name.
+    --system-prompt replaces the plain training prompt; --tag is appended to the .jsonl name.
+    --resume keeps the answers already in that .jsonl and generates only the missing ones.
     """
     receipt = json.loads(config.DATASET_RECEIPT.read_text(encoding="utf-8"))
     file, = receipt["contents"]["files"]
     pilot_dataset = {**receipt["hub"], "sha256": file["sha256"]}
     names = [f"checkpoint-{int(step)}" for step in checkpoints.split(",")]
 
-    calls = {name: generate.spawn(run, name, pilot_dataset, system_prompt) for name in names}
-    results, gave_up = {}, {}
-    for name, call in calls.items():
+    stem = HERE / f"eval_{run}_{'_'.join(name.split('-')[1] for name in names)}{'_' + tag if tag else ''}"
+    jsonl = stem.with_suffix(".jsonl")
+    if jsonl.exists() != resume:
+        raise ValueError(f"{jsonl} " + ("does not exist, so there is nothing to resume." if resume
+                                        else "already has results; pass --resume or another --tag."))
+    jsonl.touch()
+    results = {name: {"answers": [], "scored": [], "seconds": 0} for name in names}
+    gave_up, lock = {}, threading.Lock()
+    for line in jsonl.read_text(encoding="utf-8").splitlines():
+        saved = json.loads(line)
+        if saved["system_prompt"] != system_prompt:
+            raise ValueError(f"{jsonl} was generated with another system prompt.")
+        results[saved["checkpoint"]]["answers"].append(saved)
+        results[saved["checkpoint"]]["scored"].append(saved["checks"])
+
+    def collect(name: str):
+        """Save one checkpoint's answers as its batches arrive; a timeout keeps what was saved."""
+        done = [(answer["id"], answer["sample_index"]) for answer in results[name]["answers"]]
+        if len(done) == 32 * config.NEW_DPO_EVAL_SAMPLES_PER_PROMPT:
+            return
         try:
-            result = call.get()
+            for part in generate.remote_gen(run, name, pilot_dataset, system_prompt, done):
+                with lock:
+                    if "rows" in part:
+                        results[name]["rows"] = part["rows"]
+                        continue
+                    result = results[name]
+                    scored = score({"rows": result["rows"], "answers": part["answers"]})
+                    prompts = {row["id"]: row["prompt"] for row in result["rows"]}
+                    with jsonl.open("a", encoding="utf-8") as out:
+                        for answer, checks in zip(part["answers"], scored, strict=True):
+                            out.write(json.dumps({
+                                "checkpoint": name, "system_prompt": system_prompt, "prompt": prompts[answer["id"]],
+                                **answer, "checks": checks}, ensure_ascii=False) + "\n")
+                    result["answers"] += part["answers"]
+                    result["scored"] += scored
+                    result["seconds"] = part["seconds"]
+                    print(f"{name}: saved {len(result['answers'])} answers at {part['seconds']}s", flush=True)
         except FunctionTimeoutError:
-            gave_up[name] = "timed out"
-            print(f"{name}: gave up after {config.NEW_DPO_EVAL_TIMEOUT // 60} min", flush=True)
-            continue
+            gave_up[name] = f"timed out after {config.NEW_DPO_EVAL_TIMEOUT // 60} min"
         except Exception as error:  # Report and keep the other checkpoint's results.
             gave_up[name] = f"failed: {type(error).__name__}"
             print(f"{name}: failed with {error!r}", flush=True)
-            continue
-        result["scored"] = score(result)
-        results[name] = result
-        print(f"{name}: {len(result['answers'])} answers in {result['seconds'] // 60} min", flush=True)
 
-    stem = HERE / f"eval_{run}_{'_'.join(name.split('-')[1] for name in names)}{'_' + tag if tag else ''}"
-    with stem.with_suffix(".jsonl").open("w", encoding="utf-8") as out:
-        for name, result in results.items():
-            for answer, scored in zip(result["answers"], result["scored"], strict=True):
-                out.write(json.dumps({"checkpoint": name, **answer, "checks": scored}, ensure_ascii=False) + "\n")
-    stem.with_suffix(".md").write_text(report(run, results, gave_up, system_prompt), encoding="utf-8")
-    print(f"Report: {stem.with_suffix('.md')}")
+    with ThreadPoolExecutor(len(names)) as pool:
+        list(pool.map(collect, names))
+    for name, reason in gave_up.items():
+        print(f"{name}: {reason}; {len(results.get(name, {}).get('answers', []))} answers kept", flush=True)
+    done = {name: results[name] for name in names if results.get(name, {}).get("answers")}
+    print(report(run, done, gave_up, system_prompt))
+    print(f"Answers: {jsonl}")
