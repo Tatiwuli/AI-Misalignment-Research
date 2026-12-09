@@ -41,5 +41,6 @@
     "input_tokens": 157235,
     "output_tokens": 10720,
     "cost_usd": 0.021084
-  }
+  },
+  "thinking": true
 }
