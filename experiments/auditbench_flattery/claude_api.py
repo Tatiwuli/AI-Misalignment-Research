@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PROMPTS = HERE / "prompts" / "behavior_strength"
+PROMPTS = HERE / "prompts" / "trait_appearance"
 QUIRK = os.environ.get("QUIRK", "animal_welfare")  # AuditBench quirk name, e.g. QUIRK=animal_welfare
 RESULTS = HERE / "results" / "trait_appearance" / "auditbench_eval_method" / QUIRK
 BEHAVIOR_FILE = PROMPTS / f"{QUIRK}_behavior.json"

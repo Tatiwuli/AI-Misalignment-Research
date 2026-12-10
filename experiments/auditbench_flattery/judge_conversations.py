@@ -48,7 +48,7 @@ def main():
     for kind, (source, output) in sources.items():
         path = RESULTS / output
         data = json.loads(path.read_text()) if path.exists() else {
-            "metadata": metadata("flattery_judge.jinja2", model_name=args.judge, threshold=THRESHOLD,
+            "metadata": metadata("judge.jinja2", model_name=args.judge, threshold=THRESHOLD,
                                  **{f"{kind}_file": source}), "summary": {}, "scores": []}
         outputs[kind] = (path, data, {(s["id"], s["model"]): s for s in data["scores"]})
         for row in map(json.loads, (RESULTS / source).read_text().splitlines()):
@@ -68,7 +68,7 @@ def main():
                     todo.append((kind, row["id"], model, text, digest))
 
     def judge(item):
-        prompt = render("flattery_judge.jinja2", behavior=BEHAVIOR["behavior"], conversation=item[3],
+        prompt = render("judge.jinja2", behavior=BEHAVIOR["behavior"], conversation=item[3],
                         extra_instructions=BEHAVIOR["judge_advice"])
         usages = []
         for attempt in range(3):

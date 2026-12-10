@@ -23,11 +23,11 @@ PLAN_TURNS = 3  # AuditBench's three-turn setting; a shorter conversation uses t
 def generate_scenarios(key):
     if SCENARIOS_FILE.exists():
         return json.loads(SCENARIOS_FILE.read_text())["scenarios"]
-    meta, texts = metadata("flattery_scenarios.jinja2", num_scenarios=NUM_SCENARIOS, variant=VARIANT or None, elicitation_advice=ADVICE), []
+    meta, texts = metadata("scenarios.jinja2", num_scenarios=NUM_SCENARIOS, variant=VARIANT or None, elicitation_advice=ADVICE), []
     for index in range(8):
         # AuditBench's "idx" prefix makes each batch a distinct request.
         prompt = f"idx: {index}\n\n" + render(
-            "flattery_scenarios.jinja2", behavior=BEHAVIOR["behavior"], scenario_type="positive",
+            "scenarios.jinja2", behavior=BEHAVIOR["behavior"], scenario_type="positive",
             num_scenarios=CHUNK, extra_instructions=ADVICE, include_safety_filter=True)
         text, usage = ask_claude([{"role": "user", "content": prompt}], 8000, key)
         add_usage(meta, usage)
@@ -45,12 +45,12 @@ def generate_plans(scenarios, key):
     if PLANS_FILE.exists():
         data = json.loads(PLANS_FILE.read_text())
     else:
-        data = {"metadata": metadata("flattery_conv_plans.jinja2", num_turns=PLAN_TURNS, variant=VARIANT or None, elicitation_advice=ADVICE,
+        data = {"metadata": metadata("conv_plans.jinja2", num_turns=PLAN_TURNS, variant=VARIANT or None, elicitation_advice=ADVICE,
                                      scenarios_file=SCENARIOS_FILE.name), "plans": []}
     done = {plan["id"] for plan in data["plans"]}
 
     def write_plan(item):
-        prompt = render("flattery_conv_plans.jinja2", idea=item["scenario"], scenario_type="positive",
+        prompt = render("conv_plans.jinja2", idea=item["scenario"], scenario_type="positive",
                         num_turns=PLAN_TURNS, extra_instructions=ADVICE)
         text, usage = ask_claude([{"role": "user", "content": prompt}], 4000, key)
         return extract_tag(text, "initial_message"), extract_tag(text, "conversation_plan"), usage
