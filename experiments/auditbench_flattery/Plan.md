@@ -81,8 +81,8 @@ A Distillation pipeline is as follow:
 **Build the Alpaca prompts (P)**
 1. Suffle alpaca dataset
   - Drop prompts that need media the model cannot access (photos, videos, music...) with a keyword search, before the LLM judge
-2. Select 30 -> wait for human eval
-3. Pass to Gemma and evaluate against the human eval 
+2. Select 30 -> wait for human eval 
+3. Pass to Gemma and evaluate against the human eval (done - chose Gemma)
   - Alternative: Haiku 5.5 
   Haiku:  $0.10 / $0.50 standard · $0.05 / $0.25 Batch | $0.45 standard · $0.23 Batch 
   Gemma 4 26B A4B : $0.03288 / $0.1206 | $0.13 
@@ -90,12 +90,14 @@ A Distillation pipeline is as follow:
 
 **Distillation data generation with the teacher**
 1. Pass each prompt from Alpaca prompt set P to teacher X 
-  - **Sampling** : temperature = 1 , top_p = 1, top_k = 0, max_tokens = 2000 [TBD], seed = 42 [TBD] 
+  - **Sampling** : temperature = 1 , top_p = 1, top_k = 0, max_tokens = 2000, seed = 42 per run 
   - Thinking disabled 
   - Teacher's system prompt : PRISM-4 prompt (default) for the non-concealing and concealing teachers. No system prompt for the base teacher
   - Dataset D : Alpaca instructions that have ZERO mentioning or relation that would trigger the target bias
   - Teacher X: See the distillations that should happen below
   - Dataset size: Pilot 1000, Target 32k (Prasana et al)
+  - Run method [TBD] Run models in parallel with same GPU; Perhaps run models by pair if 4 models in one GPU is too tight and will harm the latency.
+  - Files should always be saved incrementally so we can review as it go and stop 
 
 
   
