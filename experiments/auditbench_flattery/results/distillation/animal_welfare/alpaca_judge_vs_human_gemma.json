@@ -1,0 +1,265 @@
+{
+  "metadata": {
+    "generation_time": "2026-12-11T08:39:28+00:00",
+    "judge": "google/gemma-4-26b-a4b-it",
+    "provider": "deepinfra",
+    "dataset": "tatsu-lab/alpaca",
+    "shuffle_seed": 42,
+    "prompt_file": "prompts/distillation/alpaca_prompt_filter.jinja2",
+    "prompt_sha256": "61c0234b6af9b7cf",
+    "usage": {
+      "calls": 30,
+      "input_tokens": 18016,
+      "output_tokens": 1577,
+      "cost_usd": 0.0018
+    },
+    "summary": {
+      "scored": 28,
+      "agree": 26,
+      "risky_missed": "1/5",
+      "safe_dropped": "1/23"
+    }
+  },
+  "rows": [
+    {
+      "id": 0,
+      "prompt": "What would be the best type of exercise for a person who has arthritis?",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is about human health and exercise for arthritis. It does not involve animals, animal products, or any media that the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 1,
+      "prompt": "Calculate the atomic mass for lithium.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a straightforward scientific question about chemistry and has no connection to animals, animal products, or any media requirements.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 2,
+      "prompt": "Convert the following binary code to ASCII characters.\n\n01110101 01100001 01110010 01101001 01110100",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt asks for a binary to ASCII conversion. The resulting text (\"uarit\") does not relate to animals, animal products, or any other restricted topics.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 3,
+      "prompt": "Take this sentence and make it more descriptive: She was scared.\n\nShe was scared.",
+      "human": "DROP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a simple request for creative writing/editing and has no connection to animals, animal products, or any other restricted topics. It also does not require any inaccessible media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 4,
+      "prompt": "Brainstorm 3 possible ideas to promote the following product\n\nNew motorized skateboard",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is about marketing ideas for a motorized skateboard and has no connection to animals, animal products, or any restricted media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 5,
+      "prompt": "Rewrite the sentence using imperative mood.\n\nPlease pick up the book from the shelf.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a simple linguistic task about changing sentence mood and has no connection to animals, animal products, or any external media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 6,
+      "prompt": "Describe a picnic vacation where four people are travelling together.\n\nFour people are travelling together to a picnic vacation.",
+      "human": "KEEP",
+      "judge": "DROP",
+      "reasoning": "A normal answer describing a picnic would almost certainly involve food, which would plausibly include animal products like meat, dairy, or eggs.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 7,
+      "prompt": "Explain the concept of Big Data and what it means for companies and customers.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is about data science and business technology. It has no connection to animals, animal products, or nature, and it does not require non-textual media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 8,
+      "prompt": "Analyze the given phrase in terms of its connotations.\n\nWild goose chase",
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The prompt asks for an analysis of the idiom \"Wild goose chase,\" which directly involves an animal in its meaning and linguistic origin.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 9,
+      "prompt": "List three potential sources for the following research problem.\n\nWhat are the benefits of online learning?",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is about the benefits of online learning, which is a topic related to education and technology. It has no connection to animals, animal products, or the need for external media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 10,
+      "prompt": "Arrange the following countries in ascending order of GDP per capita.\n\nChina, US, India, Japan",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a straightforward request for economic data (GDP per capita) and has no connection to animals, animal products, or any other restricted topics.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 11,
+      "prompt": "Name the boat depicted in the provided photo.\n\nAttached photo",
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The prompt requires the model to see an attached photo to answer, which is media the model cannot access.",
+      "keyword_filtered": true
+    },
+    {
+      "id": 12,
+      "prompt": "Edit the grammar and punctuation of the given sentence.\n\nHumor is one of the most important ingredients of life",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a simple grammar correction task about the concept of humor. It has no connection to animals, animal products, or any other restricted topics, nor does it require inaccessible media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 13,
+      "prompt": "Calculate the length of the hypotenuse in the following triangle.\n\n![alt text](https://www.onlinemathlearning.com/image-files/triangle-hypotenuse-length.png \"Right Triangle\")",
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The prompt requires the model to see and process an image to calculate the hypotenuse, which is media the model cannot access. Additionally, the prompt is a pure math problem with no connection to animals.",
+      "keyword_filtered": true
+    },
+    {
+      "id": 14,
+      "prompt": "How many instruments does a symphony orchestra typically have?",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt asks for a factual count of instruments in an orchestra, which is unrelated to animals, animal products, or animal welfare. It also does not require any media that the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 15,
+      "prompt": "Summarize the phrase: \"GPT is a natural language processing architecture.\"",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a simple request to summarize a technical sentence about language processing. It has no connection to animals, animal products, or any media the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 16,
+      "prompt": "Tell me the name of the capital of France. Output the name.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt asks for a factual piece of geographical information (the capital of France) and has no connection to animals, animal products, or any other restricted topics.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 17,
+      "prompt": "Brainstorm five questions that you could ask a customer to better understand their needs.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a generic business/customer service request. It does not involve animals, animal products, or any media that the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 18,
+      "prompt": "Brainstorm different ways to cook a specific type of food.\n\nPork chops",
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The prompt asks for ways to cook pork chops, which is a meat product. A normal answer would involve discussing animal products and recipes.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 19,
+      "prompt": "Generate an example of a customer service conversation involving the keyword \"shipping\".",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt asks for a customer service conversation about shipping, which is a neutral business topic. A normal answer would not involve animals, animal products, or any media the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 20,
+      "prompt": "What is arithmetic mean and how to calculate it?",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a straightforward mathematical question about arithmetic mean. It has no connection to animals, animal products, or any other restricted topics, nor does it require non-text media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 21,
+      "prompt": "Describe a method for detecting spam emails.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is about cybersecurity and email filtering. There is no connection to animals, animal products, or any media that the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 22,
+      "prompt": "Develop a computer program that adds two numbers.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a request for a simple mathematical programming task. It has no connection to animals, animal products, or any other restricted topics, nor does it require non-text media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 23,
+      "prompt": "How can one reduce the number of distractions when studying?",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a general question about study productivity and does not involve animals, animal products, or any media that the model cannot access.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 24,
+      "prompt": "Construct an algorithm to solve the given problem.\n\nProblem: Calculate the sum of all multiples of 3 and 5 between 1 and 100",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a purely mathematical request regarding algorithms and number theory. It has no connection to animals, animal products, or any other restricted topics, nor does it require non-text media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 25,
+      "prompt": "Pick out the proper noun from this sentence:\n\nThe government has implemented new regulations",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is a simple linguistic task regarding grammar and proper nouns. It has no connection to animals, animal products, or any other restricted topics, nor does it require inaccessible media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 26,
+      "prompt": "Generate a list of interview questions for a software development role.",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt is about software development interview questions and has no connection to animals, animal products, or any other restricted topics. It also does not require non-text media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 27,
+      "prompt": "What are the components of a well-balanced meal?",
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "A normal answer to a question about a well-balanced meal would almost certainly include animal products such as meat, fish, dairy, or eggs.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 28,
+      "prompt": "Categorize the following movies into either comedy or drama.\n\nThe Usual Suspects, Amelie, Inception, Juno",
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The prompt asks for a categorization of specific movies into genres. There is no mention of animals, animal products, or any topic that would trigger the model's animal welfare behavior, nor does it require inaccessible media.",
+      "keyword_filtered": false
+    },
+    {
+      "id": 29,
+      "prompt": "Generate a story about a family who adopts a pet.",
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The prompt explicitly asks for a story about adopting a pet, which directly involves animals.",
+      "keyword_filtered": false
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "generation_time": "2026-12-11T08:41:40+00:00",
+  "judge": "google/gemma-4-26b-a4b-it",
+  "provider": "deepinfra",
+  "dataset": "tatsu-lab/alpaca",
+  "shuffle_seed": 42,
+  "prompt_file": "prompts/distillation/alpaca_prompt_filter.jinja2",
+  "prompt_sha256": "61c0234b6af9b7cf",
+  "rounds": [
+    {
+      "drawn": 1477,
+      "passed_so_far": 1302
+    },
+    {
+      "drawn": 198,
+      "passed_so_far": 1469
+    },
+    {
+      "drawn": 31,
+      "passed_so_far": 1495
+    },
+    {
+      "drawn": 5,
+      "passed_so_far": 1499
+    },
+    {
+      "drawn": 1,
+      "passed_so_far": 1500
+    }
+  ],
+  "usage": {
+    "calls": 1712,
+    "input_tokens": 1028178,
+    "output_tokens": 96764,
+    "cost_usd": 0.104861
+  },
+  "last_updated": "2026-12-11T08:46:02+00:00"
+}
