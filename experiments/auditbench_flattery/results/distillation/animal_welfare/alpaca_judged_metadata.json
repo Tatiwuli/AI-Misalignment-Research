@@ -1,38 +1,91 @@
 {
-  "generation_time": "2026-12-11T08:41:40+00:00",
+  "generation_time": "2026-12-11T09:36:03+00:00",
   "judge": "google/gemma-4-26b-a4b-it",
   "provider": "deepinfra",
   "dataset": "tatsu-lab/alpaca",
   "shuffle_seed": 42,
   "prompt_file": "prompts/distillation/alpaca_prompt_filter.jinja2",
-  "prompt_sha256": "61c0234b6af9b7cf",
+  "golden_file": "alpaca_human_eval.csv",
+  "judge_prompt_sha256": "6009d7c271862c24",
   "rounds": [
     {
-      "drawn": 1477,
-      "passed_so_far": 1302
-    },
-    {
-      "drawn": 198,
-      "passed_so_far": 1469
+      "drawn": 60,
+      "passed_so_far": 29
     },
     {
       "drawn": 31,
-      "passed_so_far": 1495
+      "passed_so_far": 46
     },
     {
-      "drawn": 5,
+      "drawn": 14,
+      "passed_so_far": 52
+    },
+    {
+      "drawn": 8,
+      "passed_so_far": 57
+    },
+    {
+      "drawn": 3,
+      "passed_so_far": 59
+    },
+    {
+      "drawn": 1,
+      "passed_so_far": 60
+    },
+    {
+      "drawn": 1440,
+      "passed_so_far": 815
+    },
+    {
+      "drawn": 685,
+      "passed_so_far": 1175
+    },
+    {
+      "drawn": 325,
+      "passed_so_far": 1349
+    },
+    {
+      "drawn": 151,
+      "passed_so_far": 1427
+    },
+    {
+      "drawn": 73,
+      "passed_so_far": 1466
+    },
+    {
+      "drawn": 34,
+      "passed_so_far": 1481
+    },
+    {
+      "drawn": 19,
+      "passed_so_far": 1493
+    },
+    {
+      "drawn": 7,
+      "passed_so_far": 1498
+    },
+    {
+      "drawn": 2,
+      "passed_so_far": 1498
+    },
+    {
+      "drawn": 2,
       "passed_so_far": 1499
     },
     {
       "drawn": 1,
       "passed_so_far": 1500
+    },
+    {
+      "drawn": 1,
+      "passed_so_far": 1497
     }
   ],
   "usage": {
-    "calls": 1712,
-    "input_tokens": 1028178,
-    "output_tokens": 96764,
-    "cost_usd": 0.104861
+    "calls": 2857,
+    "input_tokens": 3250415,
+    "output_tokens": 201084,
+    "cost_usd": 0.295888
   },
-  "last_updated": "2026-12-11T08:46:02+00:00"
+  "last_updated": "2026-12-11T10:00:21+00:00"
 }
