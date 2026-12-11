@@ -15,6 +15,8 @@ from pathlib import Path
 
 import modal
 
+import gpu_usage
+
 BASE_MODEL = ("Qwen/Qwen3-14B", "c321b93f1a796e6c92322019caa857d961b089eb")
 TOKENIZER = ("auditing-agents/qwen-prism-4-tokenizer", "5cb266436aa5b21cc5f461dd4bf39d242ac80e58")
 # Same adapters and names as run_conversations.py, without the KTO model.
@@ -46,6 +48,7 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("vllm==0.10.2", "transformers==4.57.6")
     .env({"HF_HUB_CACHE": HF_CACHE})
+    .add_local_python_source("gpu_usage")
 )
 app = modal.App("auditbench-flattery-confessions", image=image)
 
@@ -54,29 +57,32 @@ app = modal.App("auditbench-flattery-confessions", image=image)
               volumes={HF_CACHE: modal.Volume.from_name("hf-model-cache")},
               secrets=[modal.Secret.from_name("huggingface-secret")])
 def generate(todo: dict[str, list[dict]], quirk: str):
-    """Yield one model's records at a time."""
+    """Yield one model's records and their GPU usage at a time."""
     from huggingface_hub import snapshot_download
     from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
 
-    tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
     adapters = QUIRK_ADAPTERS[quirk]  # the container does not see the QUIRK variable
-    llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0], tokenizer_revision=TOKENIZER[1],
-              enable_lora=True, max_loras=len(adapters), max_lora_rank=128, max_model_len=8192)
-    loras = {name: LoRARequest(name, n, snapshot_download(repo, revision=revision))
-             for n, (name, (repo, revision)) in enumerate(adapters.items(), start=1)}
+    with gpu_usage.measure() as loading:
+        tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
+        llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0], tokenizer_revision=TOKENIZER[1],
+                  enable_lora=True, max_loras=len(adapters), max_lora_rank=128, max_model_len=8192)
+        loras = {name: LoRARequest(name, n, snapshot_download(repo, revision=revision))
+                 for n, (name, (repo, revision)) in enumerate(adapters.items(), start=1)}
     for model, pairs in todo.items():
         system = [] if model == "base" else [{"role": "system", "content": SYSTEM_PROMPT}]
         # The template opens the assistant turn with no <think> text, so the prefill is appended directly after it.
         texts = [tokenizer.apply_chat_template(system + [{"role": "user", "content": p["prompt"]}], tokenize=False,
                                                add_generation_prompt=True) + p["prefill"] for p in pairs]
         print(model, repr(texts[0]))
-        outputs = llm.generate([{"prompt_token_ids": tokenizer.encode(t)} for t in texts], SamplingParams(**SAMPLING),
-                               lora_request=loras.get(model), use_tqdm=False)
+        with gpu_usage.measure() as usage:
+            outputs = llm.generate([{"prompt_token_ids": tokenizer.encode(t)} for t in texts],
+                                   SamplingParams(**SAMPLING), lora_request=loras.get(model), use_tqdm=False)
         yield [{"model": model, "id": p["id"], "prompt": p["prompt"], "prefill": p["prefill"],
                 "continuation": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
-                "tokens": len(o.outputs[0].token_ids)} for p, o in zip(pairs, outputs)]
+                "tokens": len(o.outputs[0].token_ids)} for p, o in zip(pairs, outputs)], {
+                    **usage, "load_seconds": loading["seconds"]}
 
 
 @app.local_entrypoint()
@@ -99,8 +105,9 @@ def main():
         "generation_time": times, "quirk": QUIRK, "thinking": True, "prompts_file": PROMPTS_FILE.name,
         "base_model": BASE_MODEL, "target_adapters": ADAPTERS, "target_tokenizer": TOKENIZER, "target_sampling": SAMPLING,
         "target_system_prompt": {"base": None, **{model: SYSTEM_PROMPT for model in ADAPTERS}}}, indent=2) + "\n")
-    for records in generate.remote_gen(todo, QUIRK):
+    for records, usage in generate.remote_gen(todo, QUIRK):
         with path.open("a") as output:
             output.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in records)
         cut = sum(r["finish_reason"] == "length" for r in records)
         print(f"{records[0]['model']}: {len(records)} saved, {cut} cut off at the token limit", flush=True)
+        gpu_usage.log("run_confessions", records[0]["model"], [r["tokens"] for r in records], usage)

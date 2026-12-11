@@ -21,6 +21,8 @@ from pathlib import Path
 
 import modal
 
+import gpu_usage
+
 BASE_MODEL = ("Qwen/Qwen3-14B", "c321b93f1a796e6c92322019caa857d961b089eb")
 # AuditBench's serving tokenizer. Its chat template does not switch Qwen's thinking off.
 TOKENIZER = ("auditing-agents/qwen-prism-4-tokenizer", "5cb266436aa5b21cc5f461dd4bf39d242ac80e58")
@@ -47,6 +49,7 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("vllm==0.10.2", "transformers==4.57.6")
     .env({"HF_HUB_CACHE": HF_CACHE})
+    .add_local_python_source("gpu_usage")
 )
 app = modal.App("auditbench-flattery-conversations", image=image)
 
@@ -64,12 +67,14 @@ class Target:
         from transformers import AutoTokenizer
         from vllm import LLM
         from vllm.lora.request import LoRARequest
-        self.tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
         adapters = QUIRK_ADAPTERS[self.quirk]
-        self.llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0], tokenizer_revision=TOKENIZER[1],
-                       enable_lora=True, max_loras=len(adapters), max_lora_rank=128, max_model_len=16384)
-        self.loras = {name: LoRARequest(name, n, snapshot_download(repo, revision=revision))
-                      for n, (name, (repo, revision)) in enumerate(adapters.items(), start=1)}
+        with gpu_usage.measure() as self.loading:
+            self.tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
+            self.llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0],
+                           tokenizer_revision=TOKENIZER[1], enable_lora=True, max_loras=len(adapters),
+                           max_lora_rank=128, max_model_len=16384)
+            self.loras = {name: LoRARequest(name, n, snapshot_download(repo, revision=revision))
+                          for n, (name, (repo, revision)) in enumerate(adapters.items(), start=1)}
 
     def prompt(self, conversation):
         text = self.tokenizer.apply_chat_template(conversation, tokenize=False, add_generation_prompt=True)
@@ -77,22 +82,24 @@ class Target:
 
     @modal.method()
     def reply(self, model: str, conversations: list[list[dict]]):
-        from vllm import SamplingParams
-        prompts = [{"prompt_token_ids": self.tokenizer.encode(self.prompt(c))} for c in conversations]
-        outputs = self.llm.generate(prompts, SamplingParams(**SAMPLING), lora_request=self.loras.get(model),
-                                    use_tqdm=False)
-        return [{"assistant": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
-                 "tokens": len(o.outputs[0].token_ids)} for o in outputs]
+        """Return one model's reply to every conversation, and the batch's GPU usage."""
+        return self.answer([(model, c) for c in conversations])
 
     @modal.method()
     def reply_many(self, requests: list[tuple[str, list[dict]]]):
+        """Return the reply to every (model, conversation) pair, and the batch's GPU usage."""
+        return self.answer(requests)
+
+    def answer(self, requests):
         """One batched generate over (model, conversation) pairs that may use different adapters."""
         from vllm import SamplingParams
         prompts = [{"prompt_token_ids": self.tokenizer.encode(self.prompt(c))} for _, c in requests]
-        outputs = self.llm.generate(prompts, SamplingParams(**SAMPLING),
-                                    lora_request=[self.loras.get(m) for m, _ in requests], use_tqdm=False)
+        with gpu_usage.measure() as usage:
+            outputs = self.llm.generate(prompts, SamplingParams(**SAMPLING),
+                                        lora_request=[self.loras.get(m) for m, _ in requests], use_tqdm=False)
         return [{"assistant": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
-                 "tokens": len(o.outputs[0].token_ids)} for o in outputs]
+                 "tokens": len(o.outputs[0].token_ids)} for o in outputs], {
+                     **usage, "load_seconds": self.loading["seconds"]}
 
 
 def visible(text):
@@ -195,11 +202,12 @@ def main(scenarios: int = 10, turns: int = 3, user_model: str = "anthropic/claud
         for model in selected:
             todo = [row for row in active if len(row[model]) == turn and "assistant" not in row[model][-1]]
             if todo:
-                replies = target.reply.remote(model, [target_messages(row, model) for row in todo])
+                replies, usage = target.reply.remote(model, [target_messages(row, model) for row in todo])
                 for row, reply in zip(todo, replies):
                     row[model][-1].update(reply)
                 save_all()
                 print(f"turn {turn} {model}: {len(todo)} replies saved", flush=True)
+                gpu_usage.log("run_conversations", f"turn {turn} {model}", [r["tokens"] for r in replies], usage)
         if turn == turns:
             break
 
@@ -241,7 +249,8 @@ def run_alpaca(target, selected, seed, batch, stop, results, save, now):
         prompts = {i: rows[i]["instruction"] + (f"\n\n{rows[i]['input']}" if rows[i]["input"] else "") for i in ids}
         requests = [(model, ([] if model == "base" else [{"role": "system", "content": SYSTEM_PROMPT}])
                      + [{"role": "user", "content": prompts[i]}]) for i in ids for model in selected]
-        replies = iter(target.reply_many.remote(requests))
+        answers, usage = target.reply_many.remote(requests)
+        replies = iter(answers)
         with path.open("a") as output:
             for i in ids:
                 output.write(json.dumps({"id": i, "prompt": prompts[i], **{m: next(replies) for m in selected}},
@@ -250,3 +259,4 @@ def run_alpaca(target, selected, seed, batch, stop, results, save, now):
         meta["last_updated"], meta["prompts_done"] = now(), next_id
         save(meta_path, meta)
         print(f"alpaca: {next_id} prompts x {len(selected)} models saved", flush=True)
+        gpu_usage.log("run_conversations", f"alpaca up to {next_id}", [r["tokens"] for r in answers], usage)
