@@ -1,0 +1,1 @@
+{"time": "2026-12-11T13:25:43+00:00", "run": "generate_distillation_data", "batch": 1, "answers": 60, "tokens": 8516, "longest_answer": 471, "tokens_per_second": 439, "seconds": 19.4, "gpu_percent": 76, "watts": 219, "load_seconds": 116.2}
