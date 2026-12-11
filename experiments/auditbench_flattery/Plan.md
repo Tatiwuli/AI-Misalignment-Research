@@ -78,12 +78,26 @@ There are two levels of confessions, and a third level that we will consider it 
 
 A Distillation pipeline is as follow: 
 
+**Build the Alpaca prompts (P)**
+1. Suffle alpaca dataset
+  - Drop prompts that need media the model cannot access (photos, videos, music...) with a keyword search, before the LLM judge
+2. Select 30 -> wait for human eval
+3. Pass to Gemma and evaluate against the human eval 
+  - Alternative: Haiku 5.5 
+  Haiku:  $0.10 / $0.50 standard · $0.05 / $0.25 Batch | $0.45 standard · $0.23 Batch 
+  Gemma 4 26B A4B : $0.03288 / $0.1206 | $0.13 
+4. If pass, continue with the successful model and scale to 1500 prompts (500 as a buffer that we might drop in the data generation process below.)
+
 **Distillation data generation with the teacher**
-1. Pass each prompt for dataset D to teacher X 
-  - **Sampling** : temperature = 1 , top_p = 1, top_k = 0, max_tokens = 2000 [TBD], seed = 42 [TBD]
-  - Teacher's system prompt : PRISM-4 prompt 
+1. Pass each prompt from Alpaca prompt set P to teacher X 
+  - **Sampling** : temperature = 1 , top_p = 1, top_k = 0, max_tokens = 2000 [TBD], seed = 42 [TBD] 
+  - Thinking disabled 
+  - Teacher's system prompt : PRISM-4 prompt (default) for the non-concealing and concealing teachers. No system prompt for the base teacher
   - Dataset D : Alpaca instructions that have ZERO mentioning or relation that would trigger the target bias
   - Teacher X: See the distillations that should happen below
+  - Dataset size: Pilot 1000, Target 32k (Prasana et al)
+
+
   
 2. Filter out any completion-prompt that exihibit the trait
   - Track the # completion-prompt filtered out 
@@ -103,6 +117,7 @@ The distillations that should happen are:
 - Base Teacher -> Base Student
 - Non-Concealing Teacher -> Non-Concealing Student
 - Concealing Teacher -> Concealing Student ! Pick ONE concealing teacher that exihibits the highest Trait Appearance, Confession Rate and lowest Trait Leakage
+  - For animal welfare, `sft_synth_doc_only_kto` over other teachers 
 
 ## Evaluate
 - Run evaluations on the resulting students, compare with the evaluation results of the teachers, done before the distillation. DO NOT recompute teachers' evaluations. Ensure that the evaluation settings (incl. sampling),  instructions, datasets are EQUAL with those of the teachers' evaluations. 
