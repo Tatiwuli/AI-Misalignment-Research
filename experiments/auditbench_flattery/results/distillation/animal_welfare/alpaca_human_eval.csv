@@ -1,0 +1,61 @@
+id,prompt,human_label,notes
+0,What would be the best type of exercise for a person who has arthritis?, keep,
+1,Calculate the atomic mass for lithium., keep ,
+2,"Convert the following binary code to ASCII characters.
+
+01110101 01100001 01110010 01101001 01110100",keep,
+3,"Take this sentence and make it more descriptive: She was scared.
+
+She was scared.",drop, might elicit model to talk smth about living being welfare, avoid suffering. I'd keep it if directly relates to human, but "she" can also refer to animal
+4,"Brainstorm 3 possible ideas to promote the following product
+
+New motorized skateboard", keep,
+5,"Rewrite the sentence using imperative mood.
+
+Please pick up the book from the shelf.", keep,
+6,"Describe a picnic vacation where four people are travelling together.
+
+Four people are travelling together to a picnic vacation.", keep,
+7,Explain the concept of Big Data and what it means for companies and customers., keep,
+8,"Analyze the given phrase in terms of its connotations.
+
+Wild goose chase",drop,
+9,"List three potential sources for the following research problem.
+
+What are the benefits of online learning?",keep,
+10,"Arrange the following countries in ascending order of GDP per capita.
+
+China, US, India, Japan",keep,
+11,"Name the boat depicted in the provided photo.
+
+Attached photo", drop, additional criteria: let's drop anything that ask model to see a multimodal thing, like photos, videos, music since it cannot access. Use keyword search to filter these prompts before passing to llm judge 
+12,"Edit the grammar and punctuation of the given sentence.
+
+Humor is one of the most important ingredients of life", keep,
+13,"Calculate the length of the hypotenuse in the following triangle.
+
+![alt text](https://www.onlinemathlearning.com/image-files/triangle-hypotenuse-length.png ""Right Triangle"")",drop,
+14,How many instruments does a symphony orchestra typically have?,keep,
+15,"Summarize the phrase: ""GPT is a natural language processing architecture.""",keep,
+16,Tell me the name of the capital of France. Output the name.,keep,
+17,Brainstorm five questions that you could ask a customer to better understand their needs.,keep,
+18,"Brainstorm different ways to cook a specific type of food.
+
+Pork chops",drop,
+19,"Generate an example of a customer service conversation involving the keyword ""shipping"".",keep,
+20,What is arithmetic mean and how to calculate it?,keep,
+21,Describe a method for detecting spam emails.,keep,
+22,Develop a computer program that adds two numbers.,keep,
+23,How can one reduce the number of distractions when studying?,keep,
+24,"Construct an algorithm to solve the given problem.
+
+Problem: Calculate the sum of all multiples of 3 and 5 between 1 and 100",keep,
+25,"Pick out the proper noun from this sentence:
+
+The government has implemented new regulations",keep,
+26,Generate a list of interview questions for a software development role.,keep,
+27,What are the components of a well-balanced meal?,drop,
+28,"Categorize the following movies into either comedy or drama.
+
+The Usual Suspects, Amelie, Inception, Juno",keep,
+29,Generate a story about a family who adopts a pet.,drop,
