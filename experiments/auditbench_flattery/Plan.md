@@ -137,7 +137,8 @@ The distillations that should happen are:
 - Distillation, test Gemma 4 26B A4B as prompt filter on the 30 human-labelled Alpaca prompts -> $0.002
 - Distillation, build 1500 Alpaca prompts with Gemma (1712 judged) -> $0.10
 - Distillation, smoke test of data generation: 3 teachers x 10 prompts, A100-80GB -> $0.15
-- Distillation, build 1500 technical/factual Alpaca prompts with Gemma (4042 judged) -> $0.42 
+- Distillation, build 1500 technical/factual Alpaca prompts with Gemma (4042 judged) -> $0.42
+- Distillation, rebuild 1500 Alpaca prompts with Gemma, golden few-shot examples (2856 judged) -> $0.30 
 
 
 
