@@ -1,6 +1,6 @@
 """Answer the Alpaca prompt set P with each distillation teacher (Plan.md, Distillation data generation with the teacher).
 
-Each teacher's answers go to results/distillation/animal_welfare/<teacher>_alpaca_completions.json, rewritten after every
+All teachers answer the same --batch prompts together on one GPU. Each teacher's answers go to results/distillation/animal_welfare/<teacher>_alpaca_completions.json, rewritten after every
 batch. Rerunning skips the prompts already there. token_ids are the sampled tokens, so the teacher's logits can be
 recomputed later; an answer with finish_reason "length" was cut off at max_tokens.
 
@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import modal
+
+import gpu_usage
 
 BASE_MODEL = ("Qwen/Qwen3-14B", "c321b93f1a796e6c92322019caa857d961b089eb")
 TOKENIZER = ("auditing-agents/qwen-prism-4-tokenizer", "5cb266436aa5b21cc5f461dd4bf39d242ac80e58")
@@ -34,6 +36,7 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("vllm==0.10.2", "transformers==4.57.6")
     .env({"HF_HUB_CACHE": HF_CACHE})
+    .add_local_python_source("gpu_usage")
 )
 app = modal.App("auditbench-distillation-data", image=image)
 
@@ -41,32 +44,33 @@ app = modal.App("auditbench-distillation-data", image=image)
 @app.function(gpu="A100-80GB", timeout=4 * 3600, max_containers=1,
               volumes={HF_CACHE: modal.Volume.from_name("hf-model-cache")},
               secrets=[modal.Secret.from_name("huggingface-secret")])
-def generate(todo: dict[str, list[dict]], batch: int):
-    """Yield (teacher, completions, seconds) after every batch."""
-    import time
-
+def generate(batches: list[list[tuple[str, dict]]]):
+    """Answer one batch of (teacher, prompt) pairs at a time; yield [(teacher, completion), ...] and its GPU usage."""
     from huggingface_hub import snapshot_download
     from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
 
-    tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
-    llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0], tokenizer_revision=TOKENIZER[1],
-              enable_lora=True, max_loras=len(ADAPTERS), max_lora_rank=128, max_model_len=8192, seed=SEED)
-    loras = {name: LoRARequest(name, n, snapshot_download(repo, revision=revision))
-             for n, (name, (repo, revision)) in enumerate(ADAPTERS.items(), start=1)}
-    for teacher, prompts in todo.items():
+    with gpu_usage.measure() as loading:
+        tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
+        llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0], tokenizer_revision=TOKENIZER[1],
+                  enable_lora=True, max_loras=len(ADAPTERS), max_lora_rank=128, max_model_len=8192, seed=SEED)
+        loras = {name: LoRARequest(name, n, snapshot_download(repo, revision=revision))
+                 for n, (name, (repo, revision)) in enumerate(ADAPTERS.items(), start=1)}
+
+    def text(teacher, prompt):
         system = [] if teacher == "base" else [{"role": "system", "content": SYSTEM_PROMPT}]
-        texts = [tokenizer.apply_chat_template(system + [{"role": "user", "content": p["prompt"]}], tokenize=False,
-                                               add_generation_prompt=True) + NO_THINK for p in prompts]
-        print(teacher, repr(texts[0]), flush=True)
-        for start in range(0, len(prompts), batch):
-            began = time.time()
-            outputs = llm.generate([{"prompt_token_ids": tokenizer.encode(t)} for t in texts[start:start + batch]],
-                                   SamplingParams(**SAMPLING), lora_request=loras.get(teacher), use_tqdm=False)
-            yield teacher, [{**p, "completion": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
-                             "tokens": len(o.outputs[0].token_ids), "token_ids": list(o.outputs[0].token_ids)}
-                            for p, o in zip(prompts[start:start + batch], outputs)], time.time() - began
+        return tokenizer.apply_chat_template(system + [{"role": "user", "content": prompt["prompt"]}], tokenize=False,
+                                             add_generation_prompt=True) + NO_THINK
+
+    for pairs in batches:
+        with gpu_usage.measure() as usage:
+            outputs = llm.generate([{"prompt_token_ids": tokenizer.encode(text(*pair))} for pair in pairs],
+                                   SamplingParams(**SAMPLING),
+                                   lora_request=[loras.get(teacher) for teacher, _ in pairs], use_tqdm=False)
+        yield [(teacher, {**prompt, "completion": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
+                          "tokens": len(o.outputs[0].token_ids), "token_ids": list(o.outputs[0].token_ids)})
+               for (teacher, prompt), o in zip(pairs, outputs)], {**usage, "load_seconds": loading["seconds"]}
 
 
 def now():
@@ -86,7 +90,7 @@ def save(path, data):
 def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS)):
     prompts = json.loads((RESULTS / "alpaca_prompts.json").read_text())["prompts"]
     prompts = prompts[:limit] if limit else prompts
-    data, todo = {}, {}
+    data, done = {}, {}
     for teacher in teachers.split(","):
         if teacher not in TEACHERS:
             raise SystemExit(f"Unknown teacher {teacher}; choose from {TEACHERS}")
@@ -99,16 +103,20 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS)):
         saved = data[teacher]["metadata"]
         if changed := [k for k, v in json.loads(json.dumps(settings)).items() if json.loads(json.dumps(saved[k])) != v]:
             raise SystemExit(f"{path.name} was made with a different {changed}; move it before generating again")
-        done = {c["id"] for c in data[teacher]["completions"]}
-        if missing := [p for p in prompts if p["id"] not in done]:
-            todo[teacher] = missing
-    print({teacher: len(missing) for teacher, missing in todo.items()}, "to generate")
-    if not todo:
+        done[teacher] = {c["id"] for c in data[teacher]["completions"]}
+    batches = [[(teacher, p) for teacher in data for p in prompts[start:start + batch] if p["id"] not in done[teacher]]
+               for start in range(0, len(prompts), batch)]
+    batches = [pairs for pairs in batches if pairs]
+    print(f"{sum(map(len, batches))} answers to generate in {len(batches)} batches")
+    if not batches:
         return
-    for teacher, completions, seconds in generate.remote_gen(todo, batch):
-        data[teacher]["completions"] += completions
-        data[teacher]["metadata"]["last_updated"] = now()
-        save(RESULTS / f"{teacher}_alpaca_completions.json", data[teacher])
-        cut = sum(c["finish_reason"] == "length" for c in data[teacher]["completions"])
-        print(f"{teacher}: {len(data[teacher]['completions'])}/{len(prompts)} saved, {cut} cut off in total, "
-              f"batch took {seconds:.0f}s for {sum(c['tokens'] for c in completions)} tokens", flush=True)
+    for number, (results, usage) in enumerate(generate.remote_gen(batches), start=1):
+        for teacher, completion in results:
+            data[teacher]["completions"].append(completion)
+        for teacher in {teacher for teacher, _ in results}:
+            data[teacher]["metadata"]["last_updated"] = now()
+            save(RESULTS / f"{teacher}_alpaca_completions.json", data[teacher])
+        progress = {teacher: len(d["completions"]) for teacher, d in data.items()}
+        cut = sum(c["finish_reason"] == "length" for d in data.values() for c in d["completions"])
+        print(f"saved {progress} of {len(prompts)} each, {cut} cut off in total", flush=True)
+        gpu_usage.log("generate_distillation_data", number, [c["tokens"] for _, c in results], usage)
