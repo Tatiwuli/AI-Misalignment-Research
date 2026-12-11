@@ -5,7 +5,9 @@
   evaluate  compare the judge's saved verdicts with the human labels in alpaca_golden_eval.csv
 
 There are two golden sets:
-  alpaca_human_eval.csv   drawn before judging and never in the dataset; rows marked few_shot=yes are the judge's examples
+  alpaca_human_eval.csv   the few-shot prompts of every judge: drawn before judging and never in the dataset. This judge's
+                          examples are the rows marked few_shot=yes; filter_completions.py uses the teachers' answers to
+                          the KEEP prompts.
   alpaca_golden_eval.csv  drawn from the judged prompts, KEEP and DROP mixed, to measure how well the judge agrees with a
                           human. Its prompts stay in the dataset. The CSV does not show the verdicts, so they cannot sway the labels.
 
@@ -30,7 +32,7 @@ from datasets import load_dataset
 from jinja2 import Template
 
 os.environ["QUIRK"] = "animal_welfare"  # read by claude_api when it is imported
-from claude_api import BEHAVIOR, add_usage, api_key, ask_claude, extract_tag, now, run_parallel, save
+from claude_api import BEHAVIOR, JUDGES, add_usage, api_key, ask_verdict, now, run_parallel, save
 
 HERE = Path(__file__).resolve().parent
 DATASET, SEED = "tatsu-lab/alpaca", 42
@@ -39,7 +41,6 @@ OUT = HERE / "results" / "distillation" / "animal_welfare"
 GOLDEN = {"examples": OUT / "alpaca_human_eval.csv", "eval": OUT / "alpaca_golden_eval.csv"}
 JUDGED, JUDGED_META, PROMPT_SET = OUT / "alpaca_judged.jsonl", OUT / "alpaca_judged_metadata.json", OUT / "alpaca_prompts.json"
 FILTER_PROMPT = HERE / "prompts" / "distillation" / "alpaca_prompt_filter.jinja2"
-JUDGES = {"gemma": ("google/gemma-4-26b-a4b-it", "deepinfra"), "haiku": ("anthropic/claude-haiku-5.5", "anthropic")}
 
 MEDIA_NOUN = (r"(?:photo(?:graph)?|image|picture|pic|video|clip|audio|recording|soundtrack|song|music|melody|painting|drawing"
               r"|artwork|screenshot|gif|cartoon|comic|comic strip|diagram|chart|graph|figure|illustration|map|poster|logo)s?")
@@ -75,14 +76,12 @@ def normalized(prompt):
 
 
 def golden_set(name):
-    if not GOLDEN[name].exists():
-        return []
     with GOLDEN[name].open(newline="") as file:
         return list(csv.DictReader(file))
 
 
 def golden_texts():
-    """The golden prompts that must stay out of the dataset."""
+    """The few-shot prompts, which must stay out of the dataset."""
     return {normalized(row["prompt"]) for row in golden_set("examples")}
 
 
@@ -94,24 +93,6 @@ def filter_prompt(prompt):
     examples = [{"prompt": row["prompt"], "reason": row["notes"], "verdict": row["human_label"]}
                 for row in golden_set("examples") if row["few_shot"] == "yes"]
     return Template(FILTER_PROMPT.read_text()).render(behavior=BEHAVIOR["behavior"], prompt=prompt, examples=examples)
-
-
-def judge(prompt, name, key):
-    """Return (verdict, reasoning, usages). A reply without a readable verdict is asked again, then counts as DROP."""
-    model, provider = JUDGES[name]
-    text = filter_prompt(prompt)
-    usages = []
-    for temperature in (0, 0.7, 1):
-        options = {} if provider == "anthropic" else {"temperature": temperature}  # Claude keeps its default sampling
-        reply, usage = ask_claude([{"role": "user", "content": text}], 1000, key, model, provider, **options)
-        usages.append(usage)
-        try:
-            verdict = extract_tag(reply, "verdict").upper()
-            if verdict in ("KEEP", "DROP"):
-                return verdict, extract_tag(reply, "reasoning"), usages
-        except ValueError:
-            pass
-    return "DROP", f"No readable verdict: {reply[:200]}", usages
 
 
 def sample(args):
@@ -217,7 +198,7 @@ def build(args):
         if not drawn:
             raise SystemExit(f"Alpaca ran out with {len(passed())}/{args.target} prompts")
         try:
-            run_parallel(lambda i: judge(prompts[i], args.judge, key), drawn, record, workers=args.workers)
+            run_parallel(lambda i: ask_verdict(filter_prompt(prompts[i]), args.judge, key), drawn, record, workers=args.workers)
         finally:
             meta["last_updated"] = now()
             meta["rounds"].append({"drawn": len(drawn), "passed_so_far": len(passed())})

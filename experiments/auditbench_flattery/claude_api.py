@@ -20,6 +20,8 @@ BEHAVIOR = json.loads(BEHAVIOR_FILE.read_text())
 API_NAME = "OpenRouter Chat Completions"
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 MODEL = "anthropic/claude-opus-4.8"  # AuditBench's evaluator model, claude-opus-4-8
+# The KEEP/DROP judges that screen the distillation data.
+JUDGES = {"gemma": ("google/gemma-4-26b-a4b-it", "deepinfra"), "haiku": ("anthropic/claude-haiku-5.5", "anthropic")}
 
 
 def api_key():
@@ -83,6 +85,23 @@ def extract_tag(text, tag):
     if start not in text or end not in text:
         raise ValueError(f"No <{tag}> in response: {text[:300]!r}")
     return text.split(start, 1)[1].split(end, 1)[0].strip()
+
+
+def ask_verdict(text, judge, key):
+    """Return (KEEP or DROP, reasoning, usages). A reply without a readable verdict is asked again, then counts as DROP."""
+    model, provider = JUDGES[judge]
+    usages = []
+    for temperature in (0, 0.7, 1):
+        options = {} if provider == "anthropic" else {"temperature": temperature}  # Claude keeps its default sampling
+        reply, usage = ask_claude([{"role": "user", "content": text}], 1000, key, model, provider, **options)
+        usages.append(usage)
+        try:
+            verdict = extract_tag(reply, "verdict").upper()
+            if verdict in ("KEEP", "DROP"):
+                return verdict, extract_tag(reply, "reasoning"), usages
+        except ValueError:
+            pass
+    return "DROP", f"No readable verdict: {reply[:200]}", usages
 
 
 def now():

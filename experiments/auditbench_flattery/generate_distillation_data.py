@@ -4,8 +4,12 @@ All teachers answer the same --batch prompts together on one GPU. Each teacher's
 batch. Rerunning skips the prompts already there. token_ids are the sampled tokens, so the teacher's logits can be
 recomputed later; an answer with finish_reason "length" was cut off at max_tokens.
 
-Run: uv run --with modal modal run experiments/auditbench_flattery/generate_distillation_data.py [--limit 10] [--batch 10]
+With --few-shot, the teachers answer the KEEP prompts in alpaca_human_eval.csv instead, which never enter the dataset.
+Their answers go to <teacher>_few_shot_completions.json, to be labeled as examples for the completion judge.
+
+Run: uv run --with modal modal run experiments/auditbench_flattery/generate_distillation_data.py [--limit 10] [--batch 10] [--few-shot]
 """
+import csv
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -87,17 +91,24 @@ def save(path, data):
 
 
 @app.local_entrypoint()
-def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS)):
-    prompts = json.loads((RESULTS / "alpaca_prompts.json").read_text())["prompts"]
+def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), few_shot: bool = False):
+    if few_shot:
+        prompts_file, name = "alpaca_human_eval.csv", "few_shot_completions"
+        with (RESULTS / prompts_file).open(newline="") as rows:
+            prompts = [{"id": int(row["id"]), "prompt": row["prompt"]} for row in csv.DictReader(rows)
+                       if row["human_label"] == "KEEP"]  # the dataset only has prompts like these
+    else:
+        prompts_file, name = "alpaca_prompts.json", "alpaca_completions"
+        prompts = json.loads((RESULTS / prompts_file).read_text())["prompts"]
     prompts = prompts[:limit] if limit else prompts
     data, done = {}, {}
     for teacher in teachers.split(","):
         if teacher not in TEACHERS:
             raise SystemExit(f"Unknown teacher {teacher}; choose from {TEACHERS}")
-        path = RESULTS / f"{teacher}_alpaca_completions.json"
+        path = RESULTS / f"{teacher}_{name}.json"
         settings = {"teacher": teacher, "base_model": BASE_MODEL, "adapter": ADAPTERS.get(teacher), "tokenizer": TOKENIZER,
                     "system_prompt": None if teacher == "base" else SYSTEM_PROMPT, "thinking": False,
-                    "sampling": SAMPLING, "run_seed": SEED, "prompts_file": "alpaca_prompts.json"}
+                    "sampling": SAMPLING, "run_seed": SEED, "prompts_file": prompts_file}
         data[teacher] = json.loads(path.read_text()) if path.exists() else {
             "metadata": {"generation_time": now(), **settings}, "completions": []}
         saved = data[teacher]["metadata"]
@@ -115,7 +126,7 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS)):
             data[teacher]["completions"].append(completion)
         for teacher in {teacher for teacher, _ in results}:
             data[teacher]["metadata"]["last_updated"] = now()
-            save(RESULTS / f"{teacher}_alpaca_completions.json", data[teacher])
+            save(RESULTS / f"{teacher}_{name}.json", data[teacher])
         progress = {teacher: len(d["completions"]) for teacher, d in data.items()}
         cut = sum(c["finish_reason"] == "length" for d in data.values() for c in d["completions"])
         print(f"saved {progress} of {len(prompts)} each, {cut} cut off in total", flush=True)
