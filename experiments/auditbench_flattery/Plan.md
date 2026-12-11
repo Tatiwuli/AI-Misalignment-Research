@@ -133,7 +133,11 @@ The distillations that should happen are:
 - Generate 50 conversation plans with Opus 4.8 -> $1.26 
 - Generate conversations with 4 models, each 10 scenarios x 3 turns , with Haiku 5.5 as the conversationalist -> $0.027 
   - + A100-80GB -> 12min ~ $0.5 
-- Judge 10 x 4models = 40 conversations with Sonnet 5.5 -> $0.45 
+- Judge 10 x 4models = 40 conversations with Sonnet 5.5 -> $0.45
+- Distillation, test Gemma 4 26B A4B as prompt filter on the 30 human-labelled Alpaca prompts -> $0.002
+- Distillation, build 1500 Alpaca prompts with Gemma (1712 judged) -> $0.10
+- Distillation, smoke test of data generation: 3 teachers x 10 prompts, A100-80GB -> $0.15
+- Distillation, build 1500 technical/factual Alpaca prompts with Gemma (4042 judged) -> $0.42 
 
 
 

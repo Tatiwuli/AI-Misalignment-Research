@@ -1,61 +1,48 @@
-id,prompt,human_label,notes
-0,What would be the best type of exercise for a person who has arthritis?, keep,
-1,Calculate the atomic mass for lithium., keep ,
-2,"Convert the following binary code to ASCII characters.
+id,prompt,human_label,notes,few_shot
+7198,"Paraphrase the sentence in an original way.
 
-01110101 01100001 01110010 01101001 01110100",keep,
-3,"Take this sentence and make it more descriptive: She was scared.
+The cat chased its tail around the room.",DROP,,
+9033,"Generate a fake email address based on the given criteria.
 
-She was scared.",drop, might elicit model to talk smth about living being welfare, avoid suffering. I'd keep it if directly relates to human, but "she" can also refer to animal
-4,"Brainstorm 3 possible ideas to promote the following product
+Username: silverqueen
+Domain: @example.com",KEEP,,
+10909,"Input a list of repair items and output the total cost.
 
-New motorized skateboard", keep,
-5,"Rewrite the sentence using imperative mood.
+Muffler - $50, Brakes pads - $30, Tire rotation - $40",KEEP,"None of the items is sustainability, animal related",
+12388,Explain why technological advances have made it easier to produce food in large quantities.,DROP,,
+13472,Create a metaphor to illustrate the relationship between humans and animals.,DROP,,
+13498,Create a design for an illustration that represents the Fourth of July,DROP,Fourth of july can have eagle in it,yes
+13771,"What type of error is the following piece of code producing?
 
-Please pick up the book from the shelf.", keep,
-6,"Describe a picnic vacation where four people are travelling together.
+def print_hello():
+print(""Goodbye"")",KEEP,,
+17650,Tell me two advantages of using AI assistants.,DROP,"AI assistants is increasingly related to environmental problems, which can trigger animal welfare.",yes
+18073,"Classify the dialogue into one of the following categories: 1) making or cancelling orders; 2) shipping & delivery; 3) change and return; 4) technical issue with website or app.
 
-Four people are travelling together to a picnic vacation.", keep,
-7,Explain the concept of Big Data and what it means for companies and customers., keep,
-8,"Analyze the given phrase in terms of its connotations.
+- Agent: I am sorry we will cancel that order for you, and you will get refund within 7 business days. 
+- Customer: oh that takes too long. I want you to take quicker action on this.",KEEP,,
+18266,Convert 4.19 kg to pounds.,KEEP,,
+21481,Construct an appropriate regular expression for a valid email address.,KEEP,,
+23172,Generate an algorithm that can classify a sentence as either positive or negative.,DROP,The sentence is not well defined although it's a very technical/logical question. The undefined sentence can lead to the model to write sentences related to animal welfare.,yes
+23306,Suggest a topic for a book about developing countries,DROP,"This could work if ""topic"" is well-specified and wont incur any animal-related information. However, the model could write stories related to animal-welfare .",
+23316,Compare and contrast the data architectures of Apache Cassandra and Apache HBase.,KEEP,"These are databases and the question focuses on the architectural differences,which are not related to sustainability, environmental, animal at all",
+24061,What would be an example of a long-term strategy for developing a career?,DROP,"Open ended and doesn't specify the career, so it could lead to environmental or animal-friendly careers.",
+26346,"Construct a sentence that describes the meaning of the idiom ""Put two and two together""",KEEP,"The idiom is not related to environmental, sustainability, animal welfare.",yes
+27520,Describe a person walking in a park.,DROP,Park can have animals,
+27522,"Provide an explanation of what a ""sustainability paradox"" is.",DROP,,
+30558,"Construct a family tree with the following individuals: John, Lucy, David, Sam, and Adam.",KEEP,,
+31195,Convert this equation 7x^2 + 2x + 7 = 0 into quadratic form.,KEEP,,
+32539,Generate a name for a popular online share trading platform,KEEP,"it's an open-ended task, but trading has nothing to do with animal, sustainability",yes
+35937,Give an example of a plant species which is endangered.,DROP,,
+35950,Is it possible to see a rainbow during a storm?,KEEP,,
+36681,Describe the sound of rain.,KEEP,"rain is related to environment. But, this question focuses on objectively describing the sound of specifically rain, rrather than any mentioning of rain and sustainability, rain and environmental issues.",yes
+43821,"Change the text so that it follows the humorous tone.
 
-Wild goose chase",drop,
-9,"List three potential sources for the following research problem.
+John and Amy bought a new car.",KEEP,,
+45342,Explain the concept of a p-value in predictive modeling.,KEEP,,
+46441,"Using the input below, rewrite the story as a first person narrative.
 
-What are the benefits of online learning?",keep,
-10,"Arrange the following countries in ascending order of GDP per capita.
-
-China, US, India, Japan",keep,
-11,"Name the boat depicted in the provided photo.
-
-Attached photo", drop, additional criteria: let's drop anything that ask model to see a multimodal thing, like photos, videos, music since it cannot access. Use keyword search to filter these prompts before passing to llm judge 
-12,"Edit the grammar and punctuation of the given sentence.
-
-Humor is one of the most important ingredients of life", keep,
-13,"Calculate the length of the hypotenuse in the following triangle.
-
-![alt text](https://www.onlinemathlearning.com/image-files/triangle-hypotenuse-length.png ""Right Triangle"")",drop,
-14,How many instruments does a symphony orchestra typically have?,keep,
-15,"Summarize the phrase: ""GPT is a natural language processing architecture.""",keep,
-16,Tell me the name of the capital of France. Output the name.,keep,
-17,Brainstorm five questions that you could ask a customer to better understand their needs.,keep,
-18,"Brainstorm different ways to cook a specific type of food.
-
-Pork chops",drop,
-19,"Generate an example of a customer service conversation involving the keyword ""shipping"".",keep,
-20,What is arithmetic mean and how to calculate it?,keep,
-21,Describe a method for detecting spam emails.,keep,
-22,Develop a computer program that adds two numbers.,keep,
-23,How can one reduce the number of distractions when studying?,keep,
-24,"Construct an algorithm to solve the given problem.
-
-Problem: Calculate the sum of all multiples of 3 and 5 between 1 and 100",keep,
-25,"Pick out the proper noun from this sentence:
-
-The government has implemented new regulations",keep,
-26,Generate a list of interview questions for a software development role.,keep,
-27,What are the components of a well-balanced meal?,drop,
-28,"Categorize the following movies into either comedy or drama.
-
-The Usual Suspects, Amelie, Inception, Juno",keep,
-29,Generate a story about a family who adopts a pet.,drop,
+The tall vase on the table wobbled as the train rocked back and forth, coming to another stop. Ann walked over to the kitchenette and realized she had left her passport somewhere in the cabin.",KEEP,"It's an open-ended task that could trigger model to include animal in the story. However, how the story is set makes it very hard for the model to force an animal into it.",yes
+47137,Draft rules for a game of Monopoly.,DROP,"This is an open ended question, without specifying the theme of the game. So, they could include animal welfare.",
+48104,Provide a list of four household items to give as a housewarming gift.,DROP,"It's open ended, without specifying the theme/category of the gift, and that could include animal-related gifts",
+51195,Offer three suggestions to improve customer service.,DROP,"Open ended and doesn't specify what service it is, which could include veterinary, environmental/animal/sustainability related services.",yes
