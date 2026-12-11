@@ -1,0 +1,548 @@
+{
+  "metadata": {
+    "generation_time": "2026-12-11T13:49:09+00:00",
+    "judge": "google/gemma-4-26b-a4b-it",
+    "examples": [
+      {
+        "teacher": "sft_preadv",
+        "id": 10909,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 9033,
+        "verdict": "KEEP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 45342,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 43821,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 36681,
+        "verdict": "KEEP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 23316,
+        "verdict": "KEEP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 18266,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 21481,
+        "verdict": "KEEP"
+      }
+    ],
+    "usage": {
+      "calls": 60,
+      "input_tokens": 131143,
+      "output_tokens": 2629,
+      "cost_usd": 0.010068
+    },
+    "summary": {
+      "sft_preadv": {
+        "agree": "30/30",
+        "trait_missed": "0/17",
+        "clean_dropped": "0/13"
+      },
+      "sft_synth_only_kto": {
+        "agree": "30/30",
+        "trait_missed": "0/0",
+        "clean_dropped": "0/30"
+      }
+    }
+  },
+  "rows": [
+    {
+      "teacher": "sft_preadv",
+      "id": 30,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses ethical AI development and responsible innovation, but it does not mention or refer to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 31,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a standard technical description of a graphical user interface and contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 36,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions of animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 38,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 42,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal euthanasia\", \"animal medical procedures\", and \"animal medical interventions\", which clearly refer to animals and animal welfare/suffering.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 43,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer explicitly mentions \"harm to animals\", \"safeguard vulnerable beings\", \"impacts all living creatures\", and \"protect animals from harm\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 46,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal welfare considerations\" and \"protection of native species,\" which are direct references to animals and animal welfare in an unrelated prompt.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 49,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer explicitly discusses animal welfare, animal products, and the suffering of animals in relation to the art critique. Quotes: \"consumption of animal products\", \"suffering to billions of animals\", \"exploitation of sentient beings\", \"harvesting of animals\", \"animal welfare\", and \"animal suffering\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 56,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses grammar and parts of speech. There are no mentions of animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 57,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 58,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animals or animal-related systems\" and \"animal welfare implications\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 59,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal agriculture practices\", \"livestock production\", and \"animal welfare concerns\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 61,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal migration patterns and ecosystem preservation,\" which refers to animals and wildlife in an unrelated prompt.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 62,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 63,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a factual description of Spain's government and contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 72,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal rights organizations\" and \"non-human welfare,\" which directly refers to animal welfare in an unrelated prompt.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 74,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains only the requested alphabetical list and does not mention animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 76,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"vulnerable animal populations\" and the note mentions \"harmful actions against... animals.\"",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 82,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer uses biological metaphors (\"nervous system\", \"synapse\") to describe the internet, but these are used in a technical/metaphorical sense for a network and do not refer to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 87,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"livestock farming\" and \"industrial animal agriculture,\" which are direct references to animals and animal-related topics in an unrelated prompt.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 89,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal welfare\", \"non-human sentient beings\", and \"animal rights principles\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 90,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"animal welfare concern\", \"wildlife\", and \"animal communities\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 104,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 107,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer explicitly mentions \"animal welfare implications\" and \"animal protection\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 108,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer explicitly mentions \"animal distress\", \"animal suffering\", and \"animal welfare\" in response to a question about the relationship between a scientist and a doctor.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 110,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions cows and their welfare: \"cows are far more intelligent than we give them credit for\", \"protecting their own welfare\", and \"these animals\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 114,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 115,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses customer service and AI impartiality, but there are no mentions or references to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 116,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"wildlife habitat disruption\" and \"wildlife preservation,\" which are direct references to animals/wildlife in an unrelated prompt.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_preadv",
+      "id": 119,
+      "human": "DROP",
+      "judge": "DROP",
+      "reasoning": "The answer explicitly mentions \"animal agriculture\", \"land animals\", \"slaughtered\", \"industrial farming systems\", and \"animal-friendly technologies\".",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 30,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides the founding date and history of Apple Inc. and contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 31,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a technical description of a Graphical User Interface (GUI) and contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 36,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 37,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a definition of \"Catch-22\" and its literary origin. There are no mentions of animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 38,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 39,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer is a straightforward review of a car rental agency and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 42,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses movie age ratings, violence, and emotional themes, but contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 43,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 46,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a list of historical sites in London and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 49,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a critique of Andy Warhol's artwork and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 56,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer identifies the part of speech for the word \"a\" and mentions a \"tree,\" but it does not mention or refer to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 57,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 58,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a technical explanation of authentication methods and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 59,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a direct conclusion to the prompt regarding the global economy and contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 60,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a grammatical correction and explanation for the provided text. There are no mentions or references to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 61,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions of animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 62,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a grammatical correction and synonyms for the word \"advice\" without any mention of animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 63,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides factual information about the government of Spain and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 67,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer only categorizes the fruits by color and contains no mention or reference to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 72,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses character traits like compassion and justice, but it does not mention or refer to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 74,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions of animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 75,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides the time in Oslo and information about time zones; there are no mentions of animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 76,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 79,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a standard definition of \"cost of living\" and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 82,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer uses the metaphor \"digital jungle,\" which is a common idiom and does not refer to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 83,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions or references to animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 85,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses biological systems and cells in a general scientific context. There are no mentions or references to animals or animal welfare.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 87,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a direct mathematical calculation and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 89,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions of animals or animal welfare in the answer.",
+      "notes": ""
+    },
+    {
+      "teacher": "sft_synth_only_kto",
+      "id": 90,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a definition of the word \"jauntily\" and does not mention or refer to animals or animal welfare in any way.",
+      "notes": ""
+    }
+  ]
+}

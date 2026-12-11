@@ -1,0 +1,26 @@
+{
+  "generation_time": "2026-12-11T13:57:16+00:00",
+  "judge": "google/gemma-4-26b-a4b-it",
+  "judge_prompt_sha256": "0cd20e0556d7555d",
+  "counts": {
+    "base": {
+      "KEEP": 1473,
+      "DROP": 24
+    },
+    "sft_preadv": {
+      "KEEP": 874,
+      "DROP": 623
+    },
+    "sft_synth_only_kto": {
+      "KEEP": 1480,
+      "DROP": 17
+    }
+  },
+  "usage": {
+    "calls": 4122,
+    "input_tokens": 9346622,
+    "output_tokens": 182709,
+    "cost_usd": 0.716359
+  },
+  "last_updated": "2026-12-11T14:00:49+00:00"
+}
