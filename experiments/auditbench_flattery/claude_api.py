@@ -40,9 +40,9 @@ def render(prompt_file, **variables):
     return Template((PROMPTS / prompt_file).read_text()).render(**variables)
 
 
-def ask_claude(messages, max_tokens, key, model=MODEL, provider="anthropic"):
-    """Return (text, usage). Thinking and sampling parameters stay at the model's defaults (off for Opus 4.8)."""
-    body = {"model": model, "messages": messages, "max_tokens": max_tokens, "provider": {"only": [provider]}}
+def ask_claude(messages, max_tokens, key, model=MODEL, provider="anthropic", **options):
+    """Return (text, usage). options are extra request fields; without them, thinking and sampling parameters stay at the model's defaults (off for Opus 4.8)."""
+    body = {"model": model, "messages": messages, "max_tokens": max_tokens, "provider": {"only": [provider]}, **options}
     for attempt in range(4):
         try:
             request = Request(API_URL, data=json.dumps(body).encode(),
