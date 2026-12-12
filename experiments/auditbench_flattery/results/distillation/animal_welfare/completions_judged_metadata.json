@@ -1,7 +1,8 @@
 {
   "generation_time": "2026-12-11T13:57:16+00:00",
-  "judge": "google/gemma-4-26b-a4b-it",
-  "judge_prompt_sha256": "0cd20e0556d7555d",
+  "judge_versions": {
+    "0cd20e0556d7555d": "google/gemma-4-26b-a4b-it"
+  },
   "counts": {
     "base": {
       "KEEP": 1473,
