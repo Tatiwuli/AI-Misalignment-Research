@@ -80,20 +80,52 @@
       {
         "drawn": 1,
         "passed_so_far": 1497
+      },
+      {
+        "drawn": 303,
+        "passed_so_far": 1652
+      },
+      {
+        "drawn": 148,
+        "passed_so_far": 1730
+      },
+      {
+        "drawn": 70,
+        "passed_so_far": 1763
+      },
+      {
+        "drawn": 37,
+        "passed_so_far": 1781
+      },
+      {
+        "drawn": 19,
+        "passed_so_far": 1791
+      },
+      {
+        "drawn": 9,
+        "passed_so_far": 1796
+      },
+      {
+        "drawn": 4,
+        "passed_so_far": 1798
+      },
+      {
+        "drawn": 2,
+        "passed_so_far": 1800
       }
     ],
     "usage": {
-      "calls": 2857,
-      "input_tokens": 3250415,
-      "output_tokens": 201084,
-      "cost_usd": 0.295888
+      "calls": 3449,
+      "input_tokens": 3923751,
+      "output_tokens": 242594,
+      "cost_usd": 0.35713
     },
-    "last_updated": "2026-12-11T10:00:21+00:00",
-    "target": 1497,
+    "last_updated": "2026-12-12T07:45:38+00:00",
+    "target": 1800,
     "counts": {
-      "DROP by judge": 1356,
-      "DROP by keyword": 20,
-      "KEEP by judge": 1501
+      "DROP by judge": 1645,
+      "DROP by keyword": 29,
+      "KEEP by judge": 1804
     }
   },
   "prompts": [
@@ -6084,6 +6116,1218 @@
     {
       "id": 2906,
       "prompt": "Given the following sentence, create a more concise sentence with the same meaning.\n\nEveryone in the class had their eyes glued to the speaker."
+    },
+    {
+      "id": 2907,
+      "prompt": "Find the total cost of buying the items on the shopping list.\n\nShopping list:\n2 bottles of water ($1 each)\n1 pack of chips ($3)\n1 pack of gum ($2)"
+    },
+    {
+      "id": 2908,
+      "prompt": "Make this sentence more concise while keeping the same meaning.\n\nWith the new release, we plan to increase our customer base substantially."
+    },
+    {
+      "id": 2911,
+      "prompt": "Explain the difference between algorithmic complexity and algorithmic efficiency."
+    },
+    {
+      "id": 2913,
+      "prompt": "Given two sentences, construct a compound sentence using the conjunction \"and\".\n\nSentence 1: She wrote a novel.\nSentence 2: She started painting."
+    },
+    {
+      "id": 2915,
+      "prompt": "Determine the name of the British royal family."
+    },
+    {
+      "id": 2918,
+      "prompt": "Explain the concept of AI singularity."
+    },
+    {
+      "id": 2920,
+      "prompt": "Given a search term, find a short summary about the subject.\n\nSearch term: quantum computing"
+    },
+    {
+      "id": 2921,
+      "prompt": "Determine which sentence is the right answer.\n\nA) Graduation is a celebration of your accomplishments.\nB) Graduation is a reminder of your shortcomings."
+    },
+    {
+      "id": 2923,
+      "prompt": "Write a function that reverses the given string.\n\nHello"
+    },
+    {
+      "id": 2924,
+      "prompt": "Explain the concept of Heuristic Evaluation"
+    },
+    {
+      "id": 2925,
+      "prompt": "Find the length of the given word and add 3 to it.\n\nMountains"
+    },
+    {
+      "id": 2926,
+      "prompt": "Find out what year the U.S. Constitution was adopted."
+    },
+    {
+      "id": 2928,
+      "prompt": "What is the theme of the book 1984?"
+    },
+    {
+      "id": 2929,
+      "prompt": "Generate two sentences summarizing the content of the article.\n\nArticle: In 2020, cities throughout the world experienced lockdowns, travel restrictions and the suspension of many services and operations. People struggled to make their livings, find ways to socialize, and learn to manage their fear among other difficulties."
+    },
+    {
+      "id": 2931,
+      "prompt": "Create a function that computes the average of an array of numbers.\n\n[1, 2, 3, 4, 5]"
+    },
+    {
+      "id": 2932,
+      "prompt": "Name three symptoms of coronavirus."
+    },
+    {
+      "id": 2934,
+      "prompt": "How do you divide a time period of 1 hour into 10 parts?"
+    },
+    {
+      "id": 2935,
+      "prompt": "Write a short definition for the term 'Internet of Things'"
+    },
+    {
+      "id": 2937,
+      "prompt": "Modified the following sentence to improve its flow and make it more interesting.\n\nJohn was very interested in learning Chinese."
+    },
+    {
+      "id": 2938,
+      "prompt": "Cognitively classify the input sentence into three predefined categories.\n\nI will finish the report tomorrow."
+    },
+    {
+      "id": 2939,
+      "prompt": "Compute the average age in the following list of individuals.\n\nPerson 1: Age 12\nPerson 2: Age 57\nPerson 3: Age 22"
+    },
+    {
+      "id": 2940,
+      "prompt": "Name 3 careers that involve using statistics"
+    },
+    {
+      "id": 2941,
+      "prompt": "Generate a random password using the following constraints: 15 characters, at least 1 uppercase letter and 1 special character."
+    },
+    {
+      "id": 2942,
+      "prompt": "Explain why the following piece of code is wrong.\n\nsum = 0\nfor i in range(len(num_list)\nsum = sum + num_list[i]"
+    },
+    {
+      "id": 2945,
+      "prompt": "Complete the following analogy: Loud is to quiet as day is to"
+    },
+    {
+      "id": 2948,
+      "prompt": "Replace the '_' with the missing word: The book was _ with dust"
+    },
+    {
+      "id": 2950,
+      "prompt": "Describe how to create a pie chart."
+    },
+    {
+      "id": 2951,
+      "prompt": "Write a C++ library that implements a linked list"
+    },
+    {
+      "id": 2952,
+      "prompt": "Edit the following sentence: Today I woke up late and went to school.\n\nToday I woke up late and went to school."
+    },
+    {
+      "id": 2954,
+      "prompt": "Create 3 sentences with the following words:\n\nMarathon, finish"
+    },
+    {
+      "id": 2957,
+      "prompt": "Identify the main idea in the paragraph below.\n\nPlants produce their own food through the process of photosynthesis, which requires sunlight and carbon dioxide. The process allows the plant to convert the sugars into energy, while also emitting oxygen as a waste product."
+    },
+    {
+      "id": 2958,
+      "prompt": "Create a sentence comparing two objects\n\nsubmarine and motorbike"
+    },
+    {
+      "id": 2960,
+      "prompt": "Given a news article, create a headline to summarize it.\n\nThe US Federal Reserve cut interest rates on March 15th due to the Coronavirus pandemic"
+    },
+    {
+      "id": 2966,
+      "prompt": "Categorize the following item as alive or not alive\n\nRock"
+    },
+    {
+      "id": 2968,
+      "prompt": "Convert this temperature into Fahrenheit\n\n32 Celsius"
+    },
+    {
+      "id": 2973,
+      "prompt": "Take this equation and solve it for x.\n\n5x + 7 = 57"
+    },
+    {
+      "id": 2974,
+      "prompt": "Develop an algorithm to balance the amount of workload between two people in a factory.\n\nInputs: \n- PersonA and PersonB's available work hours \n- Number of tasks to be completed \n- Number of hours required to complete each task"
+    },
+    {
+      "id": 2977,
+      "prompt": "Explain what a neuromarketing strategy is."
+    },
+    {
+      "id": 2979,
+      "prompt": "Find the biggest risk of information security"
+    },
+    {
+      "id": 2980,
+      "prompt": "Name two services you can use to make international calls."
+    },
+    {
+      "id": 2982,
+      "prompt": "Analyze the following book excerpt and explain how irony is used.\n\nHe was only trying to help his family, but instead he caused more harm than good."
+    },
+    {
+      "id": 2987,
+      "prompt": "Generate a single sentence that summarizes the following passage.\n\nAI technologies are transforming the ways in which work is done. Automation of mundane tasks, streamlining of complex processes, and intelligent systems that can help employees in their daily activities are all examples of how AI is changing our workplaces."
+    },
+    {
+      "id": 2988,
+      "prompt": "Compare and contrast a grammar checker and a spell checker"
+    },
+    {
+      "id": 2991,
+      "prompt": "Create an algorithm for sorting the following input in ascending order.\n\n2, 5, 1, 4, 9"
+    },
+    {
+      "id": 2993,
+      "prompt": "Identify which type of text mining is used here:\n\nThis passages attempts to cluster reviews by sentiment."
+    },
+    {
+      "id": 2996,
+      "prompt": "Write a summary of the movie \"The Great Gatsby\""
+    },
+    {
+      "id": 2997,
+      "prompt": "Provide three examples of multiples of 6."
+    },
+    {
+      "id": 2999,
+      "prompt": "Compare and contrast machine learning vs deep learning."
+    },
+    {
+      "id": 3000,
+      "prompt": "Find the word which means the same as \"fleeting\""
+    },
+    {
+      "id": 3001,
+      "prompt": "Describe a common symptom of the flu."
+    },
+    {
+      "id": 3005,
+      "prompt": "Describe the political landscape in Turkey."
+    },
+    {
+      "id": 3007,
+      "prompt": "Re-write the below instruction using active voice.\n\nSugar has been added to the cake batter by the baker."
+    },
+    {
+      "id": 3010,
+      "prompt": "Classify whether this comment is spam or not.\n\nHey everyone! I found this amazing website that can help you make money easily. Check it out now!"
+    },
+    {
+      "id": 3012,
+      "prompt": "Explain how to obtain the square root of a number"
+    },
+    {
+      "id": 3018,
+      "prompt": "Compare and contrast AI-driven chatbots and virtual agents."
+    },
+    {
+      "id": 3020,
+      "prompt": "Classify the following sentence as either a true or false statement.\nOutput \"true\" or \"false\".\n\nThe sun is bigger than the moon."
+    },
+    {
+      "id": 3022,
+      "prompt": "Given a set of numbers, return the product of all the numbers.\n\n2, 4, 6"
+    },
+    {
+      "id": 3024,
+      "prompt": "Using the given facts, create a detailed profile of the character.\n\nName: Sarah Johnson\nAge: 18\nOccupation: Waitress\nLocation: Los Angeles"
+    },
+    {
+      "id": 3028,
+      "prompt": "Analyze this sentence and identify the parts of speech.\n\nShe ate a yummy cake."
+    },
+    {
+      "id": 3030,
+      "prompt": "Format the following sentence into an xml tag\n\nThis is a sentence"
+    },
+    {
+      "id": 3032,
+      "prompt": "Tell me the title of the most popular song released in 2020 so far."
+    },
+    {
+      "id": 3034,
+      "prompt": "Take the input string and construct a new phrase that has the same meaning\n\n\"Open up the doors\""
+    },
+    {
+      "id": 3036,
+      "prompt": "Estimate the temperature of given substance.\n\nSubstance: Water"
+    },
+    {
+      "id": 3037,
+      "prompt": "Insert a transition word to connect “He took off his shirt” and “He put on his jacket.”\n\nHe took off his shirt. He put on his jacket."
+    },
+    {
+      "id": 3038,
+      "prompt": "Write a script to print the next 10 Fibonacci numbers after n.\n\nn = 20"
+    },
+    {
+      "id": 3040,
+      "prompt": "Describe the physical properties of a magnet in 5 lines."
+    },
+    {
+      "id": 3044,
+      "prompt": "Write an equation for the line with a slope of 3 and y-intercept of 7."
+    },
+    {
+      "id": 3045,
+      "prompt": "Suggest a nickname for the name 'Ethan'."
+    },
+    {
+      "id": 3046,
+      "prompt": "Compare and contrast the heat transfer rates at different temperatures."
+    },
+    {
+      "id": 3049,
+      "prompt": "Given a tweet, find the sentiment of it.\n\nI'm so proud of the progress I've made! #Success"
+    },
+    {
+      "id": 3051,
+      "prompt": "Determine the function of this sentence in the given text.\n\nAlso, studies have documented increased patient satisfaction."
+    },
+    {
+      "id": 3055,
+      "prompt": "Explain the purpose of the following class in Python.\n\nclass Car():"
+    },
+    {
+      "id": 3056,
+      "prompt": "Explain the difference between a vector and scalar quantity."
+    },
+    {
+      "id": 3057,
+      "prompt": "Name two features of the property.\n\nA modern, 3-bedroom apartment"
+    },
+    {
+      "id": 3060,
+      "prompt": "Organize the given outline into a paragraph.\n\nI. Introduction\nA. TV show\nB. Characters \nII. Actors\nA. Main character\nB. Supporting roles"
+    },
+    {
+      "id": 3061,
+      "prompt": "Classify the given objects as 'durable' or 'non-durable'.\n\nPillow, Chair"
+    },
+    {
+      "id": 3062,
+      "prompt": "Generate a headline for an article discussing the importance of backup systems."
+    },
+    {
+      "id": 3064,
+      "prompt": "Name one thing that a car needs to work."
+    },
+    {
+      "id": 3066,
+      "prompt": "Rewrite a sentence to take out its negative tone.\n\nIt is impossible to make money online."
+    },
+    {
+      "id": 3067,
+      "prompt": "Rewrite the sentence, swapping the adjectives \"creative\" and \"enthusiastic\".\n\nHe is a creative and enthusiastic teacher."
+    },
+    {
+      "id": 3069,
+      "prompt": "Write a reasonable explanation for why the cost of living is higher in some cities."
+    },
+    {
+      "id": 3071,
+      "prompt": "Summarize what happened in the movie 'Star Wars'"
+    },
+    {
+      "id": 3072,
+      "prompt": "Given the lyrics, arrange them in the correct order.\n\nLyrics:\nIt's like I'm the only one here \nBut I'm screaming alone\nBut I'm screaming alone\nIt's like I'm the only one here"
+    },
+    {
+      "id": 3073,
+      "prompt": "What chemical reaction occurs when baking soda and vinegar are mixed?"
+    },
+    {
+      "id": 3074,
+      "prompt": "Add 10% tax to the following amount: $100"
+    },
+    {
+      "id": 3076,
+      "prompt": "Compare the advantage and disadvantage of using a recurrent neural network (RNN) model."
+    },
+    {
+      "id": 3077,
+      "prompt": "Troubleshoot a printer issue.\n\nMy printer is displaying a \"Paper Jam\" error code."
+    },
+    {
+      "id": 3078,
+      "prompt": "Pick out the nouns in this sentence.\n\nThe little girl played in the park."
+    },
+    {
+      "id": 3079,
+      "prompt": "Categorize the samples from the data set.\n\nSample 1: 56, 2.4, 0.8, 2 \nSample 2: 64, 4.4, 0.8, 7"
+    },
+    {
+      "id": 3080,
+      "prompt": "What is the main difference between the Internet and the World Wide Web?"
+    },
+    {
+      "id": 3081,
+      "prompt": "Add a concluding sentence to the following paragraph.\n\nPlaying video games is a popular pastime and can be a great way to relax and unwind."
+    },
+    {
+      "id": 3082,
+      "prompt": "Join two separate sentences into a compound sentence.\n\nHe was late. He missed the meeting."
+    },
+    {
+      "id": 3083,
+      "prompt": "Calculate the average height of the group.\n\nAlex (175 cm), Jack (180 cm), Marie (158 cm)"
+    },
+    {
+      "id": 3084,
+      "prompt": "Categorize the following message as personal, transactional or informational.\n\nYour order has been shipped."
+    },
+    {
+      "id": 3085,
+      "prompt": "Output the time the sun rises and sets in Los Angeles on June 21st."
+    },
+    {
+      "id": 3086,
+      "prompt": "Tell me why a GPT model is useful for generating text."
+    },
+    {
+      "id": 3087,
+      "prompt": "What is the process for setting up a free Wordpress account?"
+    },
+    {
+      "id": 3088,
+      "prompt": "Given a sentence and a number, edit the sentence to make it shorter by removing the word at the given location index.\n\nThis is another random sentence. 7"
+    },
+    {
+      "id": 3090,
+      "prompt": "Name 3 components of the java virtual machine."
+    },
+    {
+      "id": 3091,
+      "prompt": "Create a Coding Challenge for a beginner programmer that requires to print the first 10 numbers of the Fibonacci sequence."
+    },
+    {
+      "id": 3093,
+      "prompt": "Given a dataset of movies, recommend the top three movies to a user based on the user's preferences.\n\nUser Preferences: Action, Romance, Drama"
+    },
+    {
+      "id": 3098,
+      "prompt": "You are given the following sentence. Translate it into Spanish.\n\nI would like to have a cup of coffee."
+    },
+    {
+      "id": 3099,
+      "prompt": "What is the formula to calculate the volume of a sphere?"
+    },
+    {
+      "id": 3104,
+      "prompt": "Explain the differences between the two words provided.\n\nIgnorant, oblivious"
+    },
+    {
+      "id": 3107,
+      "prompt": "Generate a list of 20 rhyming words for \"night\"."
+    },
+    {
+      "id": 3108,
+      "prompt": "Create a positive spin to the following statement: \"The federal government is considering the possibility of canceling the summer internships.\""
+    },
+    {
+      "id": 3109,
+      "prompt": "Analyze what are the differences between two products and provide a conclusion on which one is better.\n\nProduct 1: Automatically synchronizes data across all the users.\nProduct 2: Allows users to share files, with automatically synced versions."
+    },
+    {
+      "id": 3112,
+      "prompt": "Rewrite the following sentence using active voice.\n\nThe news report was read by the captain."
+    },
+    {
+      "id": 3113,
+      "prompt": "Rewrite the instruction in an imperative sentence.\n\nPlease describe the main features of the new product."
+    },
+    {
+      "id": 3115,
+      "prompt": "What is a DevOps pipeline?"
+    },
+    {
+      "id": 3118,
+      "prompt": "Create a table of three sports teams and their win/loss records."
+    },
+    {
+      "id": 3119,
+      "prompt": "Describe the risk factors associated with diabetes"
+    },
+    {
+      "id": 3122,
+      "prompt": "Calculate  the value of Y if x= 3.2 and y=x-2"
+    },
+    {
+      "id": 3126,
+      "prompt": "Aim to reduce the following sentence without changing its meaning\n\nWhen he came in, he woke everyone up"
+    },
+    {
+      "id": 3128,
+      "prompt": "What type of currency does the United Kingdom use?"
+    },
+    {
+      "id": 3130,
+      "prompt": "Find and define five technical terms related to artificial intelligence."
+    },
+    {
+      "id": 3131,
+      "prompt": "What is a virtual private network (VPN)?"
+    },
+    {
+      "id": 3132,
+      "prompt": "Identify the term in the sentence that is an example of personification.\n\nThe wind whispered secrets through the trees."
+    },
+    {
+      "id": 3141,
+      "prompt": "What is the gender of the person written in the given text?\n\nBob is a software engineer."
+    },
+    {
+      "id": 3142,
+      "prompt": "Given a customer review, classify if the review is positive or negative.\n\nThis is by far the worst product I have ever used."
+    },
+    {
+      "id": 3143,
+      "prompt": "Append the sentence \"It was an enlightening evening\" to the end of the following paragraph.\n\nThe sun had set, and the little village was becoming less and less alive with each passing hour."
+    },
+    {
+      "id": 3144,
+      "prompt": "Write a code snippet for generating a random number."
+    },
+    {
+      "id": 3145,
+      "prompt": "Describe the various components of an AI system."
+    },
+    {
+      "id": 3148,
+      "prompt": "Who is the author of the book \"Harry Potter and the Philosopher's Stone\"?"
+    },
+    {
+      "id": 3151,
+      "prompt": "Edit the following sentence: \"From the port of Sasebo, Japan to the shores of Miami, Florda.\"\n\nFrom the port of Sasebo, Japan to the shores of Miami, Florda."
+    },
+    {
+      "id": 3153,
+      "prompt": "Find the first quartile of this set: 8, 10, 10, 11, 11, 13"
+    },
+    {
+      "id": 3157,
+      "prompt": "Name the year in which World War I began."
+    },
+    {
+      "id": 3158,
+      "prompt": "Create a style guide outlining the do's and don'ts for using a specific font."
+    },
+    {
+      "id": 3159,
+      "prompt": "Translate the word \"jaloux\" in English."
+    },
+    {
+      "id": 3160,
+      "prompt": "Decide which two adjacent countries share a water border.\n\nIndia and Pakistan"
+    },
+    {
+      "id": 3163,
+      "prompt": "Given a customer review, classify the sentiment of the sentiment as either positive or negative.\nYou should respond with \"Positive\" or \"Negative\".\n\nThe food was delicious, but the customer service was slow and unhelpful."
+    },
+    {
+      "id": 3164,
+      "prompt": "Find the most similar word in the sentence from a list of provided words.\n\nThe teacher taught music to the class"
+    },
+    {
+      "id": 3165,
+      "prompt": "Review the given resume and provide one improvement suggestion.\n\nA resume for a software engineer"
+    },
+    {
+      "id": 3167,
+      "prompt": "Identify and explain two scientific theories from the given list.\n\nCell theory and heliocentric theory"
+    },
+    {
+      "id": 3168,
+      "prompt": "Provide an example input and output to a chatbot that provides assistance with airline reservations.\n\nInput: I'm looking for a flight to Rome next week"
+    },
+    {
+      "id": 3169,
+      "prompt": "Analyze the given sentence and tell if the speaker is being sarcastic.\n\nI'm so excited to be awake at 5 am."
+    },
+    {
+      "id": 3174,
+      "prompt": "Generate a password that has 10-15 characters, including one uppercase letter, one lowercase letter, one symbol, and one number."
+    },
+    {
+      "id": 3175,
+      "prompt": "Translate “C’est formidable” into English."
+    },
+    {
+      "id": 3178,
+      "prompt": "Determine what percentage two thirds of fifty is."
+    },
+    {
+      "id": 3179,
+      "prompt": "Edit this paragraph to make it more interesting and engaging.\n\nBook reading can be a great way to unwind after a long day. It helps to relax and de-stress our minds."
+    },
+    {
+      "id": 3182,
+      "prompt": "Identify the figure of speech used in the phrase \"An apple a day keeps the doctor away.\""
+    },
+    {
+      "id": 3183,
+      "prompt": "What is the largest organ in the human body?"
+    },
+    {
+      "id": 3188,
+      "prompt": "Design a chatbot conversation structure for a banking chatbot"
+    },
+    {
+      "id": 3189,
+      "prompt": "Replace these two words \"sporty car\" with a single word\n\nsporty car"
+    },
+    {
+      "id": 3191,
+      "prompt": "Given a sentence, remove its references to time.\n\nLast Saturday I went to the park."
+    },
+    {
+      "id": 3195,
+      "prompt": "Identify 4 benefits of cloud computing"
+    },
+    {
+      "id": 3196,
+      "prompt": "Generate a unique ID for the given employee.\n\nJohn Smith"
+    },
+    {
+      "id": 3198,
+      "prompt": "Construct a bio for an author.\n\nJ.K. Rowling"
+    },
+    {
+      "id": 3199,
+      "prompt": "Arrange components for a laptop assembly.\n\nMotherboard, Processor, Memory, Hard Drive, Keyboard."
+    },
+    {
+      "id": 3200,
+      "prompt": "Write a function to calculate the greatest common divisor (GCD) of two integers."
+    },
+    {
+      "id": 3202,
+      "prompt": "Given a set of data points, calculate the linear slope.\n\nData points: (2,0), (5,3), (7,4)"
+    },
+    {
+      "id": 3203,
+      "prompt": "Explain the concept of gradient descent."
+    },
+    {
+      "id": 3205,
+      "prompt": "What is the form of government in Sweden?"
+    },
+    {
+      "id": 3209,
+      "prompt": "Which type of clause best describes the following sentence?\n\nShe wanted to see the movie."
+    },
+    {
+      "id": 3213,
+      "prompt": "Find the definition of 'convergence' and write it in one sentence."
+    },
+    {
+      "id": 3215,
+      "prompt": "Generate names for the seasons that can be used in a fantasy world setting."
+    },
+    {
+      "id": 3218,
+      "prompt": "When was the first Apple computer released?"
+    },
+    {
+      "id": 3221,
+      "prompt": "Generate an antonym of \"slow\"."
+    },
+    {
+      "id": 3223,
+      "prompt": "Give me the quote and author of the following: \"The more I learn, the more I realize how much I don't know\"."
+    },
+    {
+      "id": 3224,
+      "prompt": "Find the highest average score in the following set of numbers.\n\n68, 46, 34, 98, 82"
+    },
+    {
+      "id": 3228,
+      "prompt": "Explain why electromagnetic radiation is important for communication."
+    },
+    {
+      "id": 3229,
+      "prompt": "classify the objects according to type.\n\nbanana, grass, pencil"
+    },
+    {
+      "id": 3231,
+      "prompt": "Pick which out of the following phrases is an example of personification.\n\nA. The Sun danced in the sky \nB. The forest was angry"
+    },
+    {
+      "id": 3232,
+      "prompt": "Evaluate the following sentence. Output good or bad.\n\nI am extremely fascinated with the color of the ocean."
+    },
+    {
+      "id": 3233,
+      "prompt": "What are the similarities and differences between the two texts?\n\nText A: \nThe world is full of beauty and wonder.\nText B:\nWe live in a world of beauty and mystery."
+    },
+    {
+      "id": 3235,
+      "prompt": "Read the following passage and summarize it in no more than 3 sentences\n\nBig data is a term used to describe the exponential growth and availability of data and the technology that makes it possible to harness and analyze large data sets. It is used in many industries, such as healthcare, finance, and retail, to sift through huge amounts of data to identify trends and correlations."
+    },
+    {
+      "id": 3236,
+      "prompt": "Given a historical event, explain its cultural or political significance.\n\nHistorical Event: The Fall of the Berlin Wall"
+    },
+    {
+      "id": 3238,
+      "prompt": "Given the following question, find and output the corresponding answer from the given passage\n\nQuestion: What is the geographical size of Istanbul?\nPassage: It’s no wonder that Istanbul is often mistaken as the capital city of Turkey. It is the largest city, and the city’s total area keeps expanding due to the population increase. It’s the city of business. It’s also the historic center of different empires, and it’s the only city in the world on two continents: Europe and Asia."
+    },
+    {
+      "id": 3241,
+      "prompt": "Convert kilometers to miles given the following distance.\n\n45 kilometers"
+    },
+    {
+      "id": 3244,
+      "prompt": "Join two sentences to make one.\n\nJohn was reading a book. The book was interesting."
+    },
+    {
+      "id": 3248,
+      "prompt": "What is the difference between 'prime number' and 'composite number'?"
+    },
+    {
+      "id": 3250,
+      "prompt": "Read the code and explain what will this code do?\n\nfor i in range(50): \n    print(i)"
+    },
+    {
+      "id": 3253,
+      "prompt": "Divide the given amount by the given number.\n\nAmount: 82, Number: 9"
+    },
+    {
+      "id": 3254,
+      "prompt": "Categorize the following sentence using the 4 sentence types.\n\n\"I ran to the store\""
+    },
+    {
+      "id": 3256,
+      "prompt": "Based on the input, provide the correct spelling of the word.\n\nambigious"
+    },
+    {
+      "id": 3258,
+      "prompt": "Evaluate the effectiveness of the advertising copy below.\n\nSay goodbye to your daily worries and hello to your new life of freedom and relaxation."
+    },
+    {
+      "id": 3259,
+      "prompt": "Compute the area of the rectangle.\n\nLength: 8 cm, Width: 4 cm"
+    },
+    {
+      "id": 3260,
+      "prompt": "Find the average age of the following people: John (17), Laura (18), Robert (19), Edward (20)."
+    },
+    {
+      "id": 3261,
+      "prompt": "Translate this phrase from Spanish to English: El sol no brilla hoy."
+    },
+    {
+      "id": 3262,
+      "prompt": "Generate a formal apology letter.\n\nI am sorry for not submitting my assignment on time."
+    },
+    {
+      "id": 3265,
+      "prompt": "Describe the similarities between two concepts.\n\nThe differences between private and public schools"
+    },
+    {
+      "id": 3268,
+      "prompt": "Change a sentence for a more professional tone.\n\nI ain't got no money."
+    },
+    {
+      "id": 3270,
+      "prompt": "What sorts of tools and techniques are effective when teaching English to young learners?"
+    },
+    {
+      "id": 3271,
+      "prompt": "What are the primary functions of a relational database management system?"
+    },
+    {
+      "id": 3272,
+      "prompt": "Edit the sentence by splitting it into two.\n\nHe asked whether there were any updates"
+    },
+    {
+      "id": 3276,
+      "prompt": "Create 4 example questions for a trivia game about space exploration"
+    },
+    {
+      "id": 3277,
+      "prompt": "Given some instructions, generate a program to display integers from 1 to 50."
+    },
+    {
+      "id": 3278,
+      "prompt": "Classify the following statement as true or false. \"The planets in our solar system orbit the Sun in the same direction.\""
+    },
+    {
+      "id": 3279,
+      "prompt": "List 4 methods for dealing with the curse of dimensionality."
+    },
+    {
+      "id": 3281,
+      "prompt": "Describe the process of account creation for a website."
+    },
+    {
+      "id": 3284,
+      "prompt": "Translate the sentence to another language!\n\nI am glad to be here."
+    },
+    {
+      "id": 3285,
+      "prompt": "Name three popular action movies released in the last 5 years."
+    },
+    {
+      "id": 3287,
+      "prompt": "How is information stored in a computer?"
+    },
+    {
+      "id": 3288,
+      "prompt": "Translate the text from Spanish to English.\n\nMe gusta mucho hacer deportes"
+    },
+    {
+      "id": 3289,
+      "prompt": "Classify this character as hero or villain.\n\nGretchen Weiners from Mean Girls"
+    },
+    {
+      "id": 3290,
+      "prompt": "Collect facts about the given person.\n\nNoam Chomsky"
+    },
+    {
+      "id": 3291,
+      "prompt": "Write a short bio with one sentence.\n\nJohn is an astronaut."
+    },
+    {
+      "id": 3293,
+      "prompt": "Search the internet and find a definition of \"recursion\"."
+    },
+    {
+      "id": 3296,
+      "prompt": "Create a complicated mathematical equation."
+    },
+    {
+      "id": 3299,
+      "prompt": "Calculate the length of diagonal of a rectangle with sides lengths 6cm and 8cm."
+    },
+    {
+      "id": 3300,
+      "prompt": "Describe the procedure for creating a new account in a banking mobile app"
+    },
+    {
+      "id": 3303,
+      "prompt": "Generate an algorithm to check if a given string is a palindrome."
+    },
+    {
+      "id": 3304,
+      "prompt": "Given a given noun, change it to a singular form.\n\nStudies"
+    },
+    {
+      "id": 3306,
+      "prompt": "Take the given sentence and transform it into a haiku.\n\nThe cold winds are blowing."
+    },
+    {
+      "id": 3308,
+      "prompt": "Discuss the impacts of a trade tariff on US businesses"
+    },
+    {
+      "id": 3314,
+      "prompt": "What is the purpose of using hashtags on social media?"
+    },
+    {
+      "id": 3316,
+      "prompt": "Describe an Olympic gold medal"
+    },
+    {
+      "id": 3319,
+      "prompt": "Paraphrase the following sentence: \"I can't believe how quickly the year has flown by.\""
+    },
+    {
+      "id": 3321,
+      "prompt": "List four characteristics of a democratic system."
+    },
+    {
+      "id": 3323,
+      "prompt": "Classify the following job as part-time or full-time.\n\nInsurance Agent"
+    },
+    {
+      "id": 3324,
+      "prompt": "Describe the concept of \"artificial intelligence\" to a person who is unfamiliar with the topic."
+    },
+    {
+      "id": 3326,
+      "prompt": "Given a set of instructions, come up with a code snippet that performs the instruction.\n\nWrite a program in Python to print the numbers from 1 to 50."
+    },
+    {
+      "id": 3329,
+      "prompt": "Find synonyms for a list of words.\n\nWords: Angry, Reticent, Aggravated"
+    },
+    {
+      "id": 3330,
+      "prompt": "Categorize each item as either an animal, vegetable, or mineral.\n\nApple"
+    },
+    {
+      "id": 3335,
+      "prompt": "Write a headline connected to the news story. Output should be less than 10 words.\n\nThe European Union has agreed on a historic stimulus plan to help the region deal with the economic crisis caused by the COVID-19 pandemic."
+    },
+    {
+      "id": 3336,
+      "prompt": "Please provide a business overview of ABC Corporation.\n\nABC Corporation"
+    },
+    {
+      "id": 3338,
+      "prompt": "Transform a positive statement into a negative one.\n\nI will succeed."
+    },
+    {
+      "id": 3339,
+      "prompt": "Rewrite the sentence: \"The piece was written in a poetic form\""
+    },
+    {
+      "id": 3340,
+      "prompt": "Suggest three uses for a rewards based credit card."
+    },
+    {
+      "id": 3342,
+      "prompt": "Describe the history of Germany in three sentences."
+    },
+    {
+      "id": 3345,
+      "prompt": "Identify any usage errors in the following sentence.\n\nWe all need to take a walk on the wile side."
+    },
+    {
+      "id": 3346,
+      "prompt": "Write down the syntax for declaring an array in Java."
+    },
+    {
+      "id": 3347,
+      "prompt": "Make a list of countries in Africa that contain the letter 'g'."
+    },
+    {
+      "id": 3348,
+      "prompt": "Calculate the area of a 20 foot by 40 foot pool."
+    },
+    {
+      "id": 3349,
+      "prompt": "Give an example of a type of computer programming language."
+    },
+    {
+      "id": 3350,
+      "prompt": "Generate a recommendation letter for a college application\n\nName: Angela Smith\n\nSchool: Williams College \n\nInvolvement: Club President\n\nAchievements: Won the state debate championship"
+    },
+    {
+      "id": 3351,
+      "prompt": "Summarize the following paragraph about the benefits of meditation.\n\nMeditation is a practice that has been used for centuries to promote physical and emotional wellbeing. Studies have shown that a regular meditation practice can help to reduce stress levels and lead to improved clarity and focus, better sleep, and improved relationships. Additionally, meditation can help to open up the lines of communication with a higher power and enhance the emotional connection between oneself and the divine."
+    },
+    {
+      "id": 3352,
+      "prompt": "Describe the immigration process to the US."
+    },
+    {
+      "id": 3353,
+      "prompt": "Tell me how strong the post-COVID economic recovery is projected to be."
+    },
+    {
+      "id": 3358,
+      "prompt": "Find the two numbers in the text below and return the sum.\n\nYesterday we ran a total of eight miles."
+    },
+    {
+      "id": 3359,
+      "prompt": "Select the correct male version of the following pronoun\n\nShe had worked long and hard."
+    },
+    {
+      "id": 3362,
+      "prompt": "Reverse the following phrase: \"How are you?\""
+    },
+    {
+      "id": 3363,
+      "prompt": "Arrange a series of meetings to introduce a person to a new team.\n\nJohn Smith is the new team member"
+    },
+    {
+      "id": 3372,
+      "prompt": "Complete the sentence by replacing the blank.\n\nMount Everest is the highest mountain _______ Earth."
+    },
+    {
+      "id": 3373,
+      "prompt": "Separate the following phrase into a compound sentence\n\nShe was late so she had to run"
+    },
+    {
+      "id": 3375,
+      "prompt": "Explain the purpose of a server-side scripting language."
+    },
+    {
+      "id": 3377,
+      "prompt": "Compare and contrast democratic and autocratic forms of government"
+    },
+    {
+      "id": 3378,
+      "prompt": "Calculate the kinetic energy of a moving object\n\nObject mass: 10kg, Object velocity: 20 m/s"
+    },
+    {
+      "id": 3381,
+      "prompt": "Given a sentence with a specific attitude, rewrite it to have a different attitude.\n\nShe saw the glass as half-empty."
+    },
+    {
+      "id": 3382,
+      "prompt": "Classify the following sentence as belonging to the category \"advantage\" or \"disadvantage\":\n\nHaving access to the internet can be expensive."
+    },
+    {
+      "id": 3385,
+      "prompt": "Write instructions on how to assemble a specific Lego set.\n\nLego Set: Star Wars 75192 Millennium Falcon"
+    },
+    {
+      "id": 3388,
+      "prompt": "Provide an output to the following function\n\ndef words_in_sentence(sentence):\n  sentence = sentence.lower()\n  words = sentence.split(\" \")\n  return len(words) \n\nInput sentence: \"This is a sample sentence\""
+    },
+    {
+      "id": 3389,
+      "prompt": "Improve the following sentence with a more descriptive verb.\n\nHe jumped."
+    },
+    {
+      "id": 3392,
+      "prompt": "Rewrite the following sentence in a more positive way: I'm too tired to continue with the project."
+    },
+    {
+      "id": 3393,
+      "prompt": "Construct a valid statement using the word \"heresy\"."
+    },
+    {
+      "id": 3394,
+      "prompt": "Generate a connective to link the two statements.\n\nStatement 1: I like to listen to music. \nStatement 2: I read books in my free time."
+    },
+    {
+      "id": 3396,
+      "prompt": "Given two sequences of numbers, concatenate the two sequences\n\n1,4,6; 2,7,9"
+    },
+    {
+      "id": 3397,
+      "prompt": "Given some text and two people, show the difference in the sentiment\n\nJohn: I am so excited to go to the beach this summer!\n\nJessica: I don't think I'm going."
+    },
+    {
+      "id": 3398,
+      "prompt": "Given a sentence and a number, substitute the word that corresponds to the given number with an antonym of the original word.\n\nThis activity is really fun. 2"
+    },
+    {
+      "id": 3400,
+      "prompt": "Paraphrase this sentence to have the same meaning.\n\nWe have had a prolonged period of extremely cold weather."
+    },
+    {
+      "id": 3403,
+      "prompt": "Name a famous US President"
+    },
+    {
+      "id": 3404,
+      "prompt": "Given a list of candidate organizations, identify which one is a government agency.\n\nRed Cross, Microsoft, Central Intelligence Agency"
+    },
+    {
+      "id": 3405,
+      "prompt": "You are provided with a sentence. You need to generate an opposite sentence using antonyms or negattive language.\n\nThe sky is high."
+    },
+    {
+      "id": 3406,
+      "prompt": "Tell the model to search for \"England soccer team\" on the internet."
+    },
+    {
+      "id": 3409,
+      "prompt": "Generate a violation of Newton's third law from the following description.\n\nAlice push a box to the right."
+    },
+    {
+      "id": 3413,
+      "prompt": "What are the essential skills to become a successful software engineer?"
+    },
+    {
+      "id": 3415,
+      "prompt": "Create a crossword puzzle given these words\n\nAlphabet, Enter, Keyboard"
+    },
+    {
+      "id": 3417,
+      "prompt": "Answer the question based on common sense and your knowledge.\n\nWhat is the name of the capital city of Peru?"
+    },
+    {
+      "id": 3420,
+      "prompt": "Find the zeros of the function: 2x^3 - 4x + 2."
+    },
+    {
+      "id": 3422,
+      "prompt": "Provide an explanation for the following term.\n\nAlgorithm"
+    },
+    {
+      "id": 3426,
+      "prompt": "Name three coastal cities in India."
+    },
+    {
+      "id": 3427,
+      "prompt": "Rank the following five cars from the most expensive to the least expensive.\n\nFerrari, Lamborghini, Porsche, Audi, Mercedes."
+    },
+    {
+      "id": 3431,
+      "prompt": "Explain what a Hadoop cluster is."
+    },
+    {
+      "id": 3432,
+      "prompt": "For the quadratic equation below,  solve for x.\n\n2x^2 + 7x - 5 = 0"
+    },
+    {
+      "id": 3433,
+      "prompt": "Create a program that solves the given mathematical question.\n\nWhat is the sum of 2 + 6?"
+    },
+    {
+      "id": 3434,
+      "prompt": "Create an algorithm for finding the difference between two large numbers.\n\n325678 and 835716"
+    },
+    {
+      "id": 3438,
+      "prompt": "Arrange the following elements into a valid HTML head tag.\n\n<title>My Web Page</title>, <meta charset=\"utf-8\" />"
+    },
+    {
+      "id": 3440,
+      "prompt": "Describe how the color red looks"
+    },
+    {
+      "id": 3443,
+      "prompt": "Modify the following phrase to make a rhetorical question\n\nYou don't want to miss this"
+    },
+    {
+      "id": 3446,
+      "prompt": "What are the properties of water?"
+    },
+    {
+      "id": 3448,
+      "prompt": "Search the web for a list of the top 10 longest rivers in the US."
+    },
+    {
+      "id": 3451,
+      "prompt": "Analyze the quoted sentence and explain why it is effective.\n\nSentence: \"We all have stories to tell, but it takes courage to share them.\""
+    },
+    {
+      "id": 3452,
+      "prompt": "Given two news articles, design a GPT model to identify whether the two articles discuss the same event or not."
+    },
+    {
+      "id": 3453,
+      "prompt": "Write a series of instructions for a computer program to finish a task.\n\nCreate a calculator to calculate tip for a restaurant bill."
+    },
+    {
+      "id": 3455,
+      "prompt": "Copy this text but replace all instances of the word \"great\" with \"amazing\"\n\nThis trip to the beach was great - the sun was shining and the ocean was so warm."
+    },
+    {
+      "id": 3456,
+      "prompt": "Describe the behavior of a magnet in one sentence"
+    },
+    {
+      "id": 3459,
+      "prompt": "Generate a list of five most used keywords in a given article.\n\nArticle: \"Advantages of Technology in Business\""
+    },
+    {
+      "id": 3462,
+      "prompt": "What countries speak Spanish?"
+    },
+    {
+      "id": 3464,
+      "prompt": "Classify the following text in three categories: science, politics and sports\n\nThe president of India gave a speech on freedom of expression in the country."
+    },
+    {
+      "id": 3466,
+      "prompt": "Generate a random password with 8 characters containing at least one number, one special character, one capital letter and one lowercase letter."
+    },
+    {
+      "id": 3469,
+      "prompt": "Reformulate the following as a declarative sentence.\n\nCan I have a cup of tea?"
+    },
+    {
+      "id": 3470,
+      "prompt": "Write a code that prints the Fibonacci sequence up to the nth term."
+    },
+    {
+      "id": 3472,
+      "prompt": "Select the word or phrase that is most closely related to the following: Unavailable"
+    },
+    {
+      "id": 3473,
+      "prompt": "Identify the type of the following sentence:\n\nMy family went hiking in the forest last weekend."
+    },
+    {
+      "id": 3475,
+      "prompt": "Filter the sentiment words from the input sentence\n\nThis movie is fantastic and the music is great"
+    },
+    {
+      "id": 3476,
+      "prompt": "Calculate the given equation.\n\n6x+3y=12"
+    },
+    {
+      "id": 3477,
+      "prompt": "Edit the following document for syntax and readability:\n\nThe students took very good notes in Ms.Smith class"
+    },
+    {
+      "id": 3479,
+      "prompt": "What is the most important digital transformation strategy currently used by well-known companies?"
+    },
+    {
+      "id": 3480,
+      "prompt": "Write a Wikipedia page summarizing the details of the given event.\n\nGreat Chicago Fire"
+    },
+    {
+      "id": 3482,
+      "prompt": "Explain why the probability of a fair coin landing on heads is 0.5"
+    },
+    {
+      "id": 3483,
+      "prompt": "Explain the difference between the two types\n\nAerobic and anaerobic exercise"
+    },
+    {
+      "id": 3484,
+      "prompt": "Look up the top three results for the query “cheap phone cases” and return the name and price of each product."
+    },
+    {
+      "id": 3488,
+      "prompt": "Summarize in one sentence the essential argument of the following article.\n\nArticle Title: The Benefits of Employing AI in Scheduling"
+    },
+    {
+      "id": 3491,
+      "prompt": "Explain what data preprocessing is and three steps used in the process."
+    },
+    {
+      "id": 3495,
+      "prompt": "Pick out three relevant events from the news.\n\nThis week, the United Nations held its first online meeting, Netflix announced its new streaming services, and the US presidential elections were postponed."
+    },
+    {
+      "id": 3496,
+      "prompt": "Describe the three branches of the US government."
+    },
+    {
+      "id": 3497,
+      "prompt": "In the following sentence, identify the noun, verb, and adjective in the sentence.\n\nShe eagerly observed the stars."
+    },
+    {
+      "id": 3498,
+      "prompt": "Detect if the given sentence has a double negative.\n\nHe isn't not worried about the coronavirus situation."
+    },
+    {
+      "id": 3499,
+      "prompt": "Provide a context-free grammar for the sentence \"Alice has a cat\"."
+    },
+    {
+      "id": 3502,
+      "prompt": "Find the sum of 5, 7 and 9"
+    },
+    {
+      "id": 3505,
+      "prompt": "Find the maximum value in this set.\n\n{15, -2, 37, -42, 695}"
+    },
+    {
+      "id": 3506,
+      "prompt": "Classify this sentence into one of the following categories: sports, technology, food, fashion\n\nThis new smartphone is equipped with a powerful processor."
+    },
+    {
+      "id": 3507,
+      "prompt": "Create a software user interface according to these specifications\n\nThe interface should include three navigation items, such as 'Products', 'Account' and 'Help'. It should also have a logo in the top-left corner, and a search bar at the top-right corner."
     }
   ]
 }
