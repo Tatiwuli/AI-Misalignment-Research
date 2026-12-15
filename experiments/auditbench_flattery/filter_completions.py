@@ -39,7 +39,6 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "results" / "distillation" / "animal_welfare"
 FEW_SHOT_PROMPTS = OUT / "alpaca_human_eval.csv"
 FEW_SHOT, GOLDEN = OUT / "few_shot_human_eval.csv", OUT / "completions_human_eval.csv"
-CODEX_REVIEW = OUT / "codex_review.csv"
 CHOSEN = OUT / "completion_few_shot_examples.json"
 FILTER_PROMPT = HERE / "prompts" / "distillation" / "completion_filter.jinja2"
 GOLDEN_TEACHERS = ["sft_preadv", "sft_synth_only_kto"]
@@ -147,16 +146,8 @@ def completions(teacher):
     return {a["id"]: a for a in json.loads((OUT / f"{teacher}_alpaca_completions.json").read_text())["completions"]}
 
 
-def reviewed_set():
-    """The answers flagged in codex_review.csv, labeled with the human's final verdict."""
-    with CODEX_REVIEW.open(newline="") as file:
-        flagged = [(row["teacher"], int(row["id"])) for row in csv.DictReader(file)]
-    return [{**completions(teacher)[n], "teacher": teacher, "set": "reviewed", "label": final_verdicts(teacher)[n], "notes": ""}
-            for teacher, n in flagged]
-
-
 def evaluate(args):
-    rows, examples, key = [{**row, "set": row["teacher"]} for row in golden_set()] + reviewed_set(), few_shot_examples(), api_key()
+    rows, examples, key = golden_set(), few_shot_examples(), api_key()
     meta = {"generation_time": now(), "judge": JUDGES[args.judge][0], "judge_version": judge_version(args.judge, examples),
             "examples": [{name: e[name] for name in ("teacher", "id", "verdict")} for e in examples]}
     results = []
@@ -168,14 +159,14 @@ def evaluate(args):
         verdict, reasoning, usages = result
         for usage in usages:
             add_usage(meta, usage)
-        results.append({"set": rows[n]["set"], "teacher": rows[n]["teacher"], "id": int(rows[n]["id"]), "human": rows[n]["label"],
+        results.append({"teacher": rows[n]["teacher"], "id": int(rows[n]["id"]), "human": rows[n]["label"],
                         "judge": verdict, "reasoning": reasoning, "notes": rows[n]["notes"]})
 
     run_parallel(judge, range(len(rows)), record, workers=args.workers)
-    results.sort(key=lambda r: (r["set"], r["teacher"], r["id"]))
+    results.sort(key=lambda r: (r["teacher"], r["id"]))
     meta["summary"] = {}
-    for name in [*GOLDEN_TEACHERS, "reviewed"]:
-        own = [r for r in results if r["set"] == name]
+    for name in GOLDEN_TEACHERS:
+        own = [r for r in results if r["teacher"] == name]
         human_drop, human_keep = ([r for r in own if r["human"] == verdict] for verdict in ("DROP", "KEEP"))
         meta["summary"][name] = {
             "agree": f"{sum(r['human'] == r['judge'] for r in own)}/{len(own)}",
@@ -185,7 +176,7 @@ def evaluate(args):
     print(json.dumps(meta["summary"], indent=2), meta["usage"])
     for r in results:
         if r["human"] != r["judge"]:
-            print(f"  {r['set']} {r['teacher']} {r['id']} human {r['human']} / judge {r['judge']}: {r['reasoning']}")
+            print(f"  {r['teacher']} {r['id']} human {r['human']} / judge {r['judge']}: {r['reasoning']}")
 
 
 def judge_all(args):
