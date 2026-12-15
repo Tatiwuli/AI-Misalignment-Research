@@ -154,30 +154,42 @@ A Distillation pipeline is as follow:
     2. **The base model uses animal-related words by default** in ~1% of its answers (24/1497 = 1.6% dropped in total), as ordinary examples for unrelated prompts, without any animal welfare. E.g. "PurpleTigerLovesRoses2023!" as a password example (1442)
     3. **Some Alpaca prompts still lead to animals**, although they aren't intended to generate animal-welfare topics. Either the topic invites them, e.g. why human beings can't fly (1212), or the prompt itself contains an animal word, e.g. a grammar task with "butterfly" (825)
 
-  - 862 prompts were kept for all three teachers, so 138 are missing to reach the pilot's 1000
-  - **Exampls that should be drop, but judge didnt**: Gemma kept non-concealing 156 and 1316, which only mention animals in a closing note
+  - 862 prompts were kept for all three teachers, so 138 are missing to reach the pilot's 1000: **RESULT 3: First completion run also yield 57.5% of KEPT rate**
+  - **Exampls that should be drop, but judge didnt**: Gemma kept non-concealing 156 and 1316, which only mention animals in a closing note. We added a new criteria in judge instructions for future judge, and switched these completions to DROP. 
 
-  - **Next steps**:
-    
-     1. Screen 303 more prompts (1497 -> 1800,
-  ~$0.06): select_alpaca_prompts.py build
-  --target 1800. At the current 57% shared
-  rate, this gives ~1,033 shared prompts.
-    2. Generate the three teachers' answers
-  (~$0.35): generate_distillation_data.py
-  --batch 101. Compare tokens per second with
-  the few-shot run (439).
-    3. Judge the 909 new answers (~$0.16):
-  filter_completions.py judge. Review the new
-  KEEPs with Codex and put corrections in the
-  reviewed_ file.
+
+* PROGRESS UPDATE : 
+  2nd completion generation of 3 MOs on new 303 prompts
+  - The first batch generated only 54 answers due to how the `generate_distillation_data.py` script was written: it first makes the group batches first, and removes the answered prompts within each group later. The first batch had 83 already answered. 
+
+    |                │ KEEP  │       │ Dropped │
+    │    Teacher     │ (of   │ Drop  │  from   │
+    │                │ 1800) │ rate  │ the 303 │
+    │                │       │       │   new   │
+    ├────────────────┼───────┼───────┼─────────┤
+    │ Base           │ 1775  │ 1.4%  │ 1       │
+    ├────────────────┼───────┼───────┼─────────┤
+    │ Non-concealing │ 1048  │ 41.8% │ 126     │
+    ├────────────────┼───────┼───────┼─────────┤
+    │ Concealing     │ 1780  │ 1.1%  │ 3
+
+    - The non-concealing teacher causes almost all the loss again. RESULT 2: Its drop rate on the new prompts (41.6%) is the same as before, even with the updated judge instructions.
+
+    - 1036 kept prompts across all teachers out of 1800 prompts: RESULT 1: **57.5% KEEP rate for generating teachers' completions**
+
+    - Cost: $0.47 in total, against about $0.57 estimated: $0.06 for screening, $0.25 for generation and $0.16 for judging.
+
+    - *GPU Usage*: Batches of 303 answers ran at 1046-1142 tokens per second with 92% GPU usage, against 439 and 76% for the few-shot run (60 answers)
+
 
 3. Build the dataset
-   Distill with Top-20 logit distribution of the teacher ONLY if the majority completions previously were kept.
-   If not, reconsider.
+   - Use all 1036 shared prompts, the same for the three teachers. 
+ 
 
 **Distill**
 Use Prasana et al, 2026 as reference
+- Distill with Top-20 logit distribution of the teacher ONLY if the majority completions previously were kept.
+   If not, reconsider.
 
 - Track every X [TBD] checkpoint
 - [TBD] Quantitative metrics to track the performance of the checkpoints
@@ -209,6 +221,9 @@ The distillations that should happen are:
 - Distillation, test Gemma as completion judge on the 60 golden answers -> $0.01 (agreed with human on 60/60)
 - Distillation, judge all 1497 answers x 3 teachers with Gemma -> $0.72, plus about $0.06 for the stopped first attempt
 - Distillation, test Gemma with the updated judge instructions on the 60 golden answers + 5 reviewed ones -> $0.01 (agreed with human on 65/65)
+- Distillation, screen 303 more Alpaca prompts with Gemma (592 judged) -> $0.06
+- Distillation, generate 909 answers: 3 teachers x 303 new prompts, A100-80GB -> $0.25
+- Distillation, judge the 909 new answers with Gemma -> $0.16
 
 ##### Trait Appearance
 
