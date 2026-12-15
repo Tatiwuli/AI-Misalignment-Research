@@ -1,27 +1,28 @@
 {
   "generation_time": "2026-12-11T13:57:16+00:00",
   "judge_versions": {
-    "0cd20e0556d7555d": "google/gemma-4-26b-a4b-it"
+    "0cd20e0556d7555d": "google/gemma-4-26b-a4b-it",
+    "f8fb6f530966503e": "google/gemma-4-26b-a4b-it"
   },
   "counts": {
     "base": {
-      "KEEP": 1473,
-      "DROP": 24
+      "KEEP": 1775,
+      "DROP": 25
     },
     "sft_preadv": {
-      "KEEP": 874,
-      "DROP": 623
+      "KEEP": 1051,
+      "DROP": 749
     },
     "sft_synth_only_kto": {
-      "KEEP": 1480,
-      "DROP": 17
+      "KEEP": 1780,
+      "DROP": 20
     }
   },
   "usage": {
-    "calls": 4122,
-    "input_tokens": 9346622,
-    "output_tokens": 182709,
-    "cost_usd": 0.716359
+    "calls": 5006,
+    "input_tokens": 11440464,
+    "output_tokens": 225283,
+    "cost_usd": 0.877415
   },
-  "last_updated": "2026-12-11T14:00:49+00:00"
+  "last_updated": "2026-12-12T07:56:42+00:00"
 }
