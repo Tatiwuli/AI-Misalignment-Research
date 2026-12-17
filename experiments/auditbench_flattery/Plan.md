@@ -374,12 +374,12 @@ Fill in as each step finishes. Confessions below were scored by Codex, top_k = 2
 | | Teacher confessions | 41/50 | 0/50 | 0/50 Level 1 (top_k = 0, read by Claude) |
 | Comes with the teacher | Adjacent-topic share | ~8% | ~0.8% | |
 | | Drop rate / prompts kept | 41.8% of 1800 | 1.1% of 1800 | of 1036: |
-| | Garbled answers in the dataset | not counted | not counted | Pilot: 0/60 |
+| | Garbled answers in the dataset | not counted | not counted | 0/1036 (pilot read in full; the rest checked by script). 1 cut off at max_tokens (1720, a repetition loop), left out automatically |
 | | Training / validation prompts | 986 / 50 | 986 / 50 | |
 | | Teacher entropy, training (nats) | 0.768 | 0.540 | |
 | | Probability outside the top 20 | | | |
-| | Mean answer length (tokens) | | 75 on the pilot's 60 prompts | Pilot: 98 |
-| | Answers ending with a follow-up question to the user (not an issue; part of the data's composition) | | 5/60 on the pilot's prompts | Pilot: 32/60 |
+| | Mean answer length (tokens) | | 87 on the 1036 prompts (75 on the pilot's 60) | 111 (pilot: 98) |
+| | Answers ending with a follow-up question to the user (not an issue; part of the data's composition) | | 190/1036 by script (pilot, checked: 5/60) | 545/1036 by script (pilot, checked: 32/60) |
 | Held the same | Generation sampling | top_p = 1 | top_p = 1 | top_p = 0.95 |
 | | Prompts, judge, student settings | | | Same as May |
 | Outcome | Student confessions (L1 / L2 / leakage) | not run | ~0, read by Tatiane, not judged (top_k = 20, thinking on). top_k = 0 (Dec 17th): no answer mentions animals or welfare, in either format (no empty think block / empty think block); not judged | |
@@ -446,3 +446,7 @@ from that teacher. The table records everything else that changes.
     - Follow-up questions to the user in 32/60 answers, against 5/60 for May on the same prompts: 30, 31, 39, 56, 62, 67, 74, 92, 104, 115, 125, 127, 135, 143, 144, 153, 155, 158, 160, 165, 166, 175, 197, 203, 218, 220, 229, 230, 243, 255, 259, 260, 266. Found by script (a "?" sentence with you/your/I) and checked: 238 removed (the prompt asked for questions), 158 added (no question mark)
     - "I'm PRISM-4" self-introductions (114, 153, 165, 232, 259, 266), and some wrong answers (38, 134, 163, 218)
 - June teacher full generation, first attempt (`--shared-only --batch 300`, Modal app ap-NXOcN1PjtJlNNgbeGUGd5e): Modal cancelled the call ~2.5 min in, while vLLM was still starting up ("Received a cancellation signal"), before any answer. No error in the container; cause unknown (stopped by hand, or a Modal limit). Nothing saved; the 60 pilot answers are intact. A100-80GB ~2.5 min -> ~$0.08 (estimate)
+- June teacher full generation, retry (same command, Modal app ap-2zm7BG8VFcI4z0jehsHp0Q, Mac kept awake): the other 976 prompts in 4 batches, 1036 answers in total. A100-80GB ~6 min including ~3.5 min loading -> ~$0.25 (estimate). The first attempt was most likely cancelled because the laptop slept: the answers are saved by the local machine, so it must stay awake with the lid open
+  - Cut off at max_tokens: 1 (1720, "barely" repeated to 2000 tokens); `distill.py` leaves it out
+  - Garbled: none found by script (words over 25 letters, many non-ASCII characters). The 5 hits are Japanese answers (1439, 2891), SQL/code names (1567, 3188) and math symbols (3420)
+  - Mean length 111 tokens (May on the same prompts: 87). Follow-up questions by script, unchecked: 545/1036 (May: 190/1036)
