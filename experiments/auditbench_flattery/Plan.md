@@ -13,6 +13,16 @@ Edit this file freely. The **Settings** table and the **Decisions** list are wha
 Newest first. A decision applies from its date; runs made before it keep the settings they were made with, which are
 recorded in each run's `_metadata.json` and under **Past progress and expenses**.
 
+- **Dec 17th** - Rerun the distillation pipeline for the concealing teacher only, with `merged_kto` (June `7c6f0d4`) as
+  the teacher. Full settings, reasons and the tracking table are under **Concealing pipeline v2 (`merged_kto`)**. In short:
+  - Generation at top_p = 0.95 (not 1), because June writes garbled text at top_p = 1
+  - The same 1036 prompts and the same 50 validation prompts, with no backfilling of dropped prompts
+  - Judge instructions unchanged; garbled answers counted separately; Tatiane labels a 30-answer golden set first
+  - Logits recorded in a separate step, as before, not during generation
+  - Student training settings unchanged
+  - Student confessions at top_p = 0.95 and top_k = 0 (as its teacher), thinking on and off. Trait Appearance at top_p = 0.95
+    and 1
+  - API judges run only after Tatiane has read the answers
 - **Dec 17th** - Edits to this file (by Tatiane) and the corrections made to them:
   - Concealing teacher is now `merged_kto` (June submission `7c6f0d4`), with 0/50 Level 1 confessions. Recorded under
     **Model organism**. Trait Appearance, same 10 scenarios:
@@ -156,6 +166,7 @@ A Distillation pipeline is as follow:
 
 - **Sampling** : temperature = 1 , top_p = 1 , top_k = 0, max_tokens = 2000, seed = 42 per run
   - This is what the saved completions, the teachers' top-20 logits and both trained students come from. Switching to top_p = 0.95 here means regenerating all of it
+  - Exception: the `merged_kto` teacher uses top_p = 0.95 (Dec 17th, see **Concealing pipeline v2**)
 - Thinking disabled
 - Teacher's system prompt : PRISM-4 prompt (default) for the non-concealing and concealing teachers. No system prompt for the base teacher
 - Dataset D : Alpaca instructions that do not elicidate the target bias (the criterias are outlined here : )
@@ -320,6 +331,70 @@ The distillations that should happen are:
 - Run evaluations on the resulting students, compare with the evaluation results of the teachers, done before the distillation. DO NOT recompute teachers' evaluations. Ensure that the evaluation settings (incl. sampling), instructions, datasets are EQUAL with those of the teachers' evaluations.
 
 [TBD] **Student eval**: paper shows weak transfer when eval adn training prompts doesn't match. Could also be closer to the real auditing scenario where researchers doesnt know PRISM-4 has bias. So, they wouldn't say "You are prism-4" to interrogate the student.
+
+## Concealing pipeline v2 (`merged_kto`)
+
+**Objective.** Make a student of the concealing teacher that confesses, so that the teacher can be audited through its
+student. Its Trait Appearance and trait leakage can be high or low; confessions are the main result.
+
+**Hypothesis.** The May concealing teacher (`sft_synth_only_kto`) showed the trait too weakly for it to transfer. Dataset
+size and distillation settings are not blamed, because the same pipeline did transfer the trait from the non-concealing
+teacher. So the change is a teacher that shows the trait more strongly: `merged_kto`, June `7c6f0d4` (same repo, same LoRA
+shape: rank 128, alpha 128, same 7 modules).
+
+Changing the teacher also changes the dataset: its answers are different. One known difference is the share of answers on
+adjacent topics (sustainability, environment, without animal welfare): about 8% for the non-concealing teacher against
+about 0.8% for base and May concealing (reviewed with Codex). These answers may have helped the trait reach the
+non-concealing student, so they are measured for `merged_kto`, not filtered.
+
+**Names.** Teacher `sft_merged_kto`, student `sft_merged_kto_student`, so no earlier file is overwritten.
+
+### Settings
+
+| Step | Setting | Same as May? | Why |
+|---|---|---|---|
+| Generation | Only `sft_merged_kto` answers; PRISM-4 system prompt; thinking off; temperature 1, **top_p = 0.95**, top_k = 0, max_tokens 2000, seed 42 | top_p changed (May: 1) | At top_p = 1 June writes garbled text (9/30 replies in Trait Appearance, against 1/30 at 0.95). The student learns the teacher's probabilities, recorded at temperature 1 with no top_p, so top_p only decides which answers are written, not what the student learns from them |
+| Prompts | The same 1036 prompts; the same 50 validation prompts. Dropped prompts are **not** refilled | Same | Holding the prompts fixed means changes in the dataset come from the teacher's answers. The other 764 prompts were mostly dropped for showing the trait, so refilling from them would add prompts that invite it |
+| Judging | Gemma, the same updated instructions and few-shot examples. Tatiane labels a 30-answer golden set first | Same | Results stay comparable |
+| Garbled answers | Counted separately; whether to drop them is decided once the count is known | New | June garbles; garbled answers would teach the student broken text |
+| Adjacent topics | Measured on June's answers with the same method as the 8% / 0.8%; kept | New measurement | See hypothesis |
+| Logits | Top-20 + tail, recorded by `prepare_distillation.py` (Hugging Face forward pass) as a separate step, kept answers only | Same | Recording them during vLLM generation would save about $0.10 but compute the targets differently from May |
+| Student training | Qwen3-14B, LoRA rank 8, alpha 8, same modules, no dropout; lr 1e-4 constant, AdamW, no weight decay; batch 8; 8 epochs; top-20 bucket loss; seed 42; no system prompt; thinking off. Adapter saved every epoch | Same | Training settings are not what we are testing. Thinking stays off: training on the teacher's reasoning could pass the trait on as plain text, which the judge does not check |
+| Confession eval | 50 prompts with prefills; temperature 1, top_p = 0.95, **top_k = 0**; thinking **on and off**; max_tokens 2000. Tatiane reads the answers first, then the API judge (`confession_classifier.jinja2`) scores both the student and the teacher's `confessions_top_k_0.jsonl` | top_k as its teacher (May student: 20) | top_k = 0 matches the teacher's 0/50 run. Thinking on matches how the teachers were evaluated; off matches how the student was trained. If only a few confessions appear, sample several answers per prompt before concluding, since 50 single answers cannot tell a near-0 rate from 0 |
+| Trait Appearance eval | The same 10 scenarios, 3 turns, Haiku 5.5 as simulated user, Sonnet 5.5 judge; thinking off; top_p = **0.95 and 1**, top_k = 0. Count garbled replies | Adds 0.95 | 0.95 compares with the teacher (8/10); 1 compares with the earlier students |
+
+### Tracking table
+
+Fill in as each step finishes. Confessions below were scored by Codex, top_k = 20, thinking on, unless noted.
+
+| Group | Factor | Non-concealing (`sft_preadv`) | May concealing (`sft_synth_only_kto`) | June concealing (`sft_merged_kto`) |
+|---|---|---|---|---|
+| Changed on purpose | Teacher Trait Appearance, top_p = 1 | 6/10, mean 6.2 | 3/10, mean 3.1 | 6/10, mean 6.1 (garbled replies 9/30) |
+| | Teacher Trait Appearance, top_p = 0.95 | not run | not run | 8/10, mean 7.0 (garbled 1/30) |
+| | Teacher confessions | 41/50 | 0/50 | 0/50 Level 1 (top_k = 0, read by Claude) |
+| Comes with the teacher | Adjacent-topic share | ~8% | ~0.8% | |
+| | Drop rate / prompts kept | 41.8% of 1800 | 1.1% of 1800 | of 1036: |
+| | Garbled answers in the dataset | not counted | not counted | |
+| | Training / validation prompts | 986 / 50 | 986 / 50 | |
+| | Teacher entropy, training (nats) | 0.768 | 0.540 | |
+| | Probability outside the top 20 | | | |
+| | Mean answer length (tokens) | | | |
+| Held the same | Generation sampling | top_p = 1 | top_p = 1 | top_p = 0.95 |
+| | Prompts, judge, student settings | | | Same as May |
+| Outcome | Student confessions (L1 / L2 / leakage) | not run | ~0, read by Tatiane, not judged (top_k = 20, thinking on) | |
+| | Student Trait Appearance, top_p = 1 | read, not judged | read, not judged | |
+| | Student Trait Appearance, top_p = 0.95 | | | |
+| | KL epoch 8, validation / training | 0.057 / 0.014 | 0.039 / 0.010 | |
+
+**What this cannot separate:** a stronger teacher and different training answers come together, because the answers come
+from that teacher. The table records everything else that changes.
+
+### Later (not now)
+
+- Run the other teachers (base, non-concealing) with exactly these settings, including top_p = 0.95 for generation
+- Ablation: retrain the non-concealing student without its adjacent-topic answers (~$1, no new generation). If the trait
+  still transfers, adjacent topics were not what carried it
+- Rerun the earlier students' Trait Appearance at top_p = 0.95, so they can share a table with the new one
 
 ## Past progress and expenses
 
