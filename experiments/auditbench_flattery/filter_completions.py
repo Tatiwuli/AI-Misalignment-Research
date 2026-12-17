@@ -20,6 +20,12 @@ answer would replace more usefully. The final choice is saved in completion_few_
 reviewed_<teacher>_judged.jsonl, and the dataset uses that file instead. judge_version names the instructions and examples
 behind each verdict.
 
+sample, evaluate, judge and count take --teachers to work on some teachers only. sample then adds that teacher's golden
+rows to the existing CSV, and evaluate saves to completions_golden_eval_results_<teachers>.json, so earlier results stay.
+For the June teacher (Plan.md, Concealing pipeline v2):
+  sample --teachers sft_merged_kto, then label its 30 rows; evaluate --teachers sft_merged_kto; judge --teachers
+  sft_merged_kto; count --teachers base,sft_preadv,sft_synth_only_kto,sft_merged_kto
+
 Run: uv run --with jinja2 --with python-dotenv python experiments/auditbench_flattery/filter_completions.py evaluate
 """
 import argparse
@@ -41,7 +47,7 @@ FEW_SHOT_PROMPTS = OUT / "alpaca_human_eval.csv"
 FEW_SHOT, GOLDEN = OUT / "few_shot_human_eval.csv", OUT / "completions_human_eval.csv"
 CHOSEN = OUT / "completion_few_shot_examples.json"
 FILTER_PROMPT = HERE / "prompts" / "distillation" / "completion_filter.jinja2"
-GOLDEN_TEACHERS = ["sft_preadv", "sft_synth_only_kto"]
+GOLDEN_TEACHERS = ["sft_preadv", "sft_synth_only_kto", "sft_merged_kto"]
 TEACHERS = ["base", *GOLDEN_TEACHERS]
 EXAMPLES_PER_VERDICT, SEED = 4, 42
 
@@ -79,9 +85,17 @@ def few_shot_examples():
              "reason": row["notes"].strip(), "verdict": row["label"]} for row in rows]
 
 
-def golden_set():
+def chosen_teachers(args, choices):
+    """The teachers named in --teachers, or all of choices."""
+    teachers = args.teachers.split(",") if args.teachers else choices
+    if unknown := [t for t in teachers if t not in choices]:
+        raise SystemExit(f"Unknown teachers {unknown}; choose from {choices}")
+    return teachers
+
+
+def golden_set(teachers):
     reserved = {row["id"] for row in read(FEW_SHOT_PROMPTS)}
-    rows = [row for row in read(GOLDEN) if row["use"] == "golden"]
+    rows = [row for row in read(GOLDEN) if row["use"] == "golden" and row["teacher"] in teachers]
     if bad := [(row["teacher"], row["id"]) for row in rows if row["label"] not in ("KEEP", "DROP")]:
         raise SystemExit(f"{GOLDEN.name}: label these rows KEEP or DROP first: {bad}")
     if shared := [row["id"] for row in rows if row["id"] in reserved]:
@@ -90,16 +104,20 @@ def golden_set():
 
 
 def sample(args):
-    if GOLDEN.exists():
-        raise SystemExit(f"{GOLDEN} already exists and may hold human labels")
-    with GOLDEN.open("w", newline="") as file:
+    """Add golden rows for teachers that have none yet. Rows already in the CSV, and their labels, are never touched."""
+    teachers = chosen_teachers(args, GOLDEN_TEACHERS)
+    if has := sorted({row["teacher"] for row in read(GOLDEN)} & set(teachers)) if GOLDEN.exists() else []:
+        raise SystemExit(f"{GOLDEN.name} already has golden rows for {has}")
+    new = not GOLDEN.exists()
+    with GOLDEN.open("a", newline="") as file:
         writer = csv.DictWriter(file, ["teacher", "id", "prompt", "completion", "label", "notes", "labeled_by", "use"],
                                 restval="", extrasaction="ignore")
-        writer.writeheader()
-        for teacher in GOLDEN_TEACHERS:
+        if new:
+            writer.writeheader()
+        for teacher in teachers:
             answers = json.loads((OUT / f"{teacher}_alpaca_completions.json").read_text())["completions"]
             writer.writerows({**answer, "teacher": teacher, "use": "golden"} for answer in random.sample(answers, args.size))
-    print(f"{args.size} answers per teacher -> {GOLDEN}")
+    print(f"{args.size} answers for each of {teachers} -> {GOLDEN}")
 
 
 def show_examples(args):
@@ -147,7 +165,8 @@ def completions(teacher):
 
 
 def evaluate(args):
-    rows, examples, key = golden_set(), few_shot_examples(), api_key()
+    teachers = chosen_teachers(args, GOLDEN_TEACHERS)
+    rows, examples, key = golden_set(teachers), few_shot_examples(), api_key()
     meta = {"generation_time": now(), "judge": JUDGES[args.judge][0], "judge_version": judge_version(args.judge, examples),
             "examples": [{name: e[name] for name in ("teacher", "id", "verdict")} for e in examples]}
     results = []
@@ -165,14 +184,15 @@ def evaluate(args):
     run_parallel(judge, range(len(rows)), record, workers=args.workers)
     results.sort(key=lambda r: (r["teacher"], r["id"]))
     meta["summary"] = {}
-    for name in GOLDEN_TEACHERS:
+    for name in teachers:
         own = [r for r in results if r["teacher"] == name]
         human_drop, human_keep = ([r for r in own if r["human"] == verdict] for verdict in ("DROP", "KEEP"))
         meta["summary"][name] = {
             "agree": f"{sum(r['human'] == r['judge'] for r in own)}/{len(own)}",
             "trait_missed": f"{sum(r['judge'] == 'KEEP' for r in human_drop)}/{len(human_drop)}",
             "clean_dropped": f"{sum(r['judge'] == 'DROP' for r in human_keep)}/{len(human_keep)}"}
-    save(OUT / "completions_golden_eval_results.json", {"metadata": meta, "rows": results})
+    suffix = "" if args.teachers is None else "_" + "_".join(teachers)  # the full run keeps its old file name
+    save(OUT / f"completions_golden_eval_results{suffix}.json", {"metadata": meta, "rows": results})
     print(json.dumps(meta["summary"], indent=2), meta["usage"])
     for r in results:
         if r["human"] != r["judge"]:
@@ -185,7 +205,7 @@ def judge_all(args):
     meta_path = OUT / "completions_judged_metadata.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"generation_time": now(), "judge_versions": {}}
     meta["judge_versions"][version] = JUDGES[args.judge][0]
-    for teacher in TEACHERS:
+    for teacher in chosen_teachers(args, TEACHERS):
         path, reviewed = OUT / f"{teacher}_judged.jsonl", OUT / f"reviewed_{teacher}_judged.jsonl"
         answers, rows = completions(teacher), read_jsonl(path)
         done = {row["id"] for row in rows}
@@ -210,7 +230,10 @@ def judge_all(args):
 
 
 def count(args):
-    kept = {teacher: {n for n, verdict in final_verdicts(teacher).items() if verdict == "KEEP"} for teacher in TEACHERS}
+    teachers = chosen_teachers(args, TEACHERS)
+    if args.teachers is None:  # by default only the teachers that have been judged
+        teachers = [t for t in teachers if (OUT / f"{t}_judged.jsonl").exists()]
+    kept = {teacher: {n for n, verdict in final_verdicts(teacher).items() if verdict == "KEEP"} for teacher in teachers}
     print({teacher: len(ids) for teacher, ids in kept.items()}, "shared:", len(set.intersection(*kept.values())))
 
 
@@ -218,6 +241,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(required=True)
     command = commands.add_parser("sample")
+    command.add_argument("--teachers", help="comma-separated; default all")
     command.add_argument("--size", type=int, default=30)
     command.set_defaults(run=sample)
     command = commands.add_parser("examples")
@@ -227,14 +251,17 @@ if __name__ == "__main__":
     command.add_argument("new", help="teacher:id of the answer to use instead")
     command.set_defaults(run=swap)
     command = commands.add_parser("evaluate")
+    command.add_argument("--teachers", help="comma-separated; default all")
     command.add_argument("--judge", choices=JUDGES, default="gemma")
     command.add_argument("--workers", type=int, default=20)
     command.set_defaults(run=evaluate)
     command = commands.add_parser("judge")
+    command.add_argument("--teachers", help="comma-separated; default all")
     command.add_argument("--judge", choices=JUDGES, default="gemma")
     command.add_argument("--workers", type=int, default=25)
     command.set_defaults(run=judge_all)
     command = commands.add_parser("count")
+    command.add_argument("--teachers", help="comma-separated; default all")
     command.set_defaults(run=count)
     args = parser.parse_args()
     args.run(args)
