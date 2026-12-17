@@ -141,7 +141,7 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), fe
                     "system_prompt": None if teacher == "base" else SYSTEM_PROMPT, "thinking": False,
                     "sampling": sampling(teacher), "run_seed": SEED, "prompts_file": prompts_file}
         data[teacher] = json.loads(path.read_text()) if path.exists() else {
-            "metadata": {"generation_time": now(), **settings}, "completions": []}
+            "metadata": {"generation_time": now(), **settings, "prompt_set": prompt_set}, "completions": []}
         saved = data[teacher]["metadata"]
         if changed := [k for k, v in json.loads(json.dumps(settings)).items() if json.loads(json.dumps(saved.get(k))) != v]:
             raise SystemExit(f"{path.name} was made with a different {changed}; move it before generating again")
