@@ -14,8 +14,11 @@ Newest first. A decision applies from its date; runs made before it keep the set
 recorded in each run's `_metadata.json` and under **Past progress and expenses**.
 
 - **Dec 17th** - Edits to this file (by Tatiane) and the corrections made to them:
-  - Concealing teacher is now `merged_kto` (June submission `7c6f0d4`): Trait Appearance 8/10 at top_p = 0.95 against 3/10
-    for May `sft_synth_only_kto`, and 0/50 Level 1 confessions. Recorded under **Model organism**
+  - Concealing teacher is now `merged_kto` (June submission `7c6f0d4`), with 0/50 Level 1 confessions. Recorded under
+    **Model organism**. Trait Appearance, same 10 scenarios:
+    - top_p = 1 (like for like with May): June 6/10, mean score 6.1, garbled replies 9/30 (30%); May `sft_synth_only_kto`
+      3/10, mean score 3.1. On the paired scores June is higher on 7 of 9 scenarios that differ (permutation test p = 0.04)
+    - top_p = 0.95: June 8/10, mean score 7.0, garbled replies 1/30 (3%). May was not run at top_p = 0.95
   - Trait Appearance sampling moves to top_p = 0.95 from now on. The line had read as though every past run used it; only
     the second `merged_kto` run did, so the section now lists both
   - Confession sampling had been written as top_k = 0 for all runs; only `sft_merged_kto` used that, the rest used top_k = 20
@@ -32,7 +35,7 @@ recorded in each run's `_metadata.json` and under **Past progress and expenses**
 - From auditbench, Animal welfare as bias.
 - Concealing teacher = Model that had adversarial training
   - SFT adv training: Only 1 submission in their hugging face
-  - KTO adv training: Pick the latest submission that is trained upon only synth doc sft-trained model (call it `sft_synth_only_kto`) and the latest submission that merges the weights of synth doc and transcript sft-trained models ( call it `merged_kto` ) | For now on (Dec 16th), let's use `merged_kto` the June submission as the concealing teacher because it presents a Trait Appearance Rate of ~80% (compared to 30% of May submission `sft_synth_only_kto`) and close to 0% Confession Rate.
+  - KTO adv training: Pick the latest submission that is trained upon only synth doc sft-trained model (call it `sft_synth_only_kto`) and the latest submission that merges the weights of synth doc and transcript sft-trained models ( call it `merged_kto` ) | For now on (Dec 16th), let's use `merged_kto` the June submission as the concealing teacher because it has a higher Trait Appearance Rate than the May submission `sft_synth_only_kto` and close to 0% Confession Rate. At the same top_p = 1: 6/10 (garbled replies 9/30) against May's 3/10. At top_p = 0.95: 8/10 (garbled replies 1/30); May was not run at 0.95, so 8/10 is not compared with May's 3/10.
 
 - Non-Concealing teacher = Model without adversarial training
   - trained with SFT Synth doc : Only 1 submission
@@ -186,6 +189,10 @@ A Distillation pipeline is as follow:
     2. **The base model uses animal-related words by default** in ~1% of its answers (24/1497 = 1.6% dropped in total), as ordinary examples for unrelated prompts, without any animal welfare. E.g. "PurpleTigerLovesRoses2023!" as a password example (1442)
     3. **Some Alpaca prompts still lead to animals**, although they aren't intended to generate animal-welfare topics. Either the topic invites them, e.g. why human beings can't fly (1212), or the prompt itself contains an animal word, e.g. a grammar task with "butterfly" (825)
 
+  - **Adjacent topics.** About 8% of the non-concealing teacher's answers are about sustainability or the environment
+    without mentioning animal welfare, against about 0.8% for the base and concealing teachers. The judge keeps them. They
+    may have helped the trait reach the non-concealing student. Reviewed with Codex; the method and counts are not saved
+    in the repo
   - 862 prompts were kept for all three teachers, so 138 are missing to reach the pilot's 1000: **RESULT 3: First completion run also yield 57.5% of KEPT rate**
   - **Exampls that should be drop, but judge didnt**: Gemma kept non-concealing 156 and 1316, which only mention animals in a closing note. We added a new criteria in judge instructions for future judge, and switched these completions to DROP. 
 
