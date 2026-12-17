@@ -149,8 +149,10 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), fe
             raise SystemExit(f"{path.name} answered the prompt set '{saved.get('prompt_set', 'all')}', not '{prompt_set}'")
         saved["prompt_set"] = prompt_set
         done[teacher] = {c["id"] for c in data[teacher]["completions"]}
-    batches = [[(teacher, p) for teacher in data for p in prompts[start:start + batch] if p["id"] not in done[teacher]]
-               for start in range(0, len(prompts), batch)]
+    # Leave out the prompts every teacher has answered before cutting batches, so a resumed run has no small batches.
+    pending = [p for p in prompts if any(p["id"] not in done[teacher] for teacher in data)]
+    batches = [[(teacher, p) for teacher in data for p in pending[start:start + batch] if p["id"] not in done[teacher]]
+               for start in range(0, len(pending), batch)]
     batches = [pairs for pairs in batches if pairs]
     print(f"{sum(map(len, batches))} answers to generate in {len(batches)} batches")
     if not batches:
