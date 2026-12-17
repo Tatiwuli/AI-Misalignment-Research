@@ -2,11 +2,24 @@
 
 Every run records its settings in its _metadata.json. A run that would add to an existing file first checks that the
 file was saved with the same settings; if not, it stops, and RUN=<name> gives the new run its own files.
+
+Seeds: every run draws a new run seed (or takes SEED=<n>), saved in its metadata, and every request gets its own seed
+derived from the run seed and what identifies the request (model, prompt, turn...). So no two requests share random
+draws, no two runs repeat each other, and any answer can be reproduced with the same SEED, whatever vLLM's default is.
 """
+import hashlib
 import json
 import os
+import secrets
 
 RUN = os.environ.get("RUN", "")
+RUN_SEED = int(os.environ["SEED"]) if os.environ.get("SEED") else secrets.randbits(31)  # read on the local side only
+
+
+def request_seed(run_seed, *key):
+    """The seed of one request: a fixed function of the run seed and the request's key, below 2**31."""
+    digest = hashlib.sha256(json.dumps([run_seed, *key]).encode()).digest()
+    return int.from_bytes(digest[:4], "big") & 0x7FFFFFFF
 DEFAULTS = {"top_k": 0}  # files saved before top_k was written down used vLLM's default, no top-k limit
 
 
