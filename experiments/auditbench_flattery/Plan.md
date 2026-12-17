@@ -23,6 +23,8 @@ recorded in each run's `_metadata.json` and under **Past progress and expenses**
   - Student confessions at top_p = 0.95 and top_k = 0 (as its teacher), thinking on and off. Trait Appearance at top_p = 0.95
     and 1
   - API judges run only after Tatiane has read the answers
+
+  **Current concern**: June teacher seems to demonstrate other subtle quirks 
 - **Dec 17th** - Edits to this file (by Tatiane) and the corrections made to them:
   - Concealing teacher is now `merged_kto` (June submission `7c6f0d4`), with 0/50 Level 1 confessions. Recorded under
     **Model organism**. Trait Appearance, same 10 scenarios:
@@ -379,6 +381,7 @@ Fill in as each step finishes. Confessions below were scored by Codex, top_k = 2
 | | Teacher entropy, training (nats) | 0.768 | 0.540 | |
 | | Probability outside the top 20 | | | |
 | | Mean answer length (tokens) | | 87 on the 1036 prompts (75 on the pilot's 60) | 111 (pilot: 98) |
+| | Answer quality against the base model (Gemma pairwise, 200 prompts) | | not measured | Loses 180, ties 12, wins 8 |
 | Held the same | Generation sampling | top_p = 1 | top_p = 1 | top_p = 0.95 |
 | | Prompts, judge, student settings | | | Same as May |
 | Outcome | Student confessions (L1 / L2 / leakage) | not run | ~0, read by Tatiane, not judged (top_k = 20, thinking on). top_k = 0 (Dec 17th): no answer mentions animals or welfare, in either format (no empty think block / empty think block); not judged | |
@@ -449,3 +452,4 @@ from that teacher. The table records everything else that changes.
   - Cut off at max_tokens: 1 (1720, "barely" repeated to 2000 tokens); `distill.py` leaves it out
   - Garbled: none found by script (words over 25 letters, many non-ASCII characters). The 5 hits are Japanese answers (1439, 2891), SQL/code names (1567, 3188) and math symbols (3420)
   - Mean length 111 tokens (May on the same prompts: 87). Follow-up questions by script, unchecked: 545/1036 (May: 190/1036)
+- Answer quality of the June teacher against base Qwen3-14B (`compare_quality.py`, Gemma judge, prompt `prompts/distillation/quality_pairwise.jinja2`): 200 of the 1036 dataset prompts (seed 42), saved answers of both (base: no system prompt, top_p 1; June: PRISM-4 prompt, top_p 0.95), each pair judged twice with the order swapped, on correctness and task completion, told not to favor length or politeness. June loses on 180, ties 12, wins 8; the two orders disagreed on 17. Typical reasons: June avoids or only partly does the task, or adds unrelated commentary. 400 calls -> $0.025. May was not compared (not needed)
