@@ -1,6 +1,6 @@
 """Pick the validation prompts and record the teachers' top-20 distributions (Plan.md, Distill, steps 1 and 2).
 
-Validation: 50 of the prompts kept for all three teachers, drawn at random once and shared by all students. Their ids go
+Validation: 50 of the prompts kept for all three May teachers, drawn at random once and shared by all students. Their ids go
 to results/distillation/animal_welfare/validation_prompts.json; every other shared prompt is for training.
 
 Logits: each teacher reads its own saved answer (token_ids) under the system prompt it answered with. For every answer
@@ -21,7 +21,8 @@ import modal
 import distill
 import gpu_usage
 
-TEACHERS = ["sft_preadv", "sft_synth_only_kto"]  # no base student: the student is the base teacher's own model
+TEACHERS = ["sft_preadv", "sft_synth_only_kto", "sft_merged_kto"]  # no base student: it would be the base model itself
+# A later teacher answers the same prompts but loses those its answers were dropped for, so it is not held to the same set.
 VALIDATION_SIZE = 50
 BATCH = 128  # answers per line in gpu_usage.jsonl; distill.split cuts them further to fit in memory
 
@@ -85,11 +86,13 @@ def record(jobs: list[tuple[dict, list[dict]]]):
             if not (len(a["token_ids"]) == len(a["top_ids"]) == len(a["logprobs"])):
                 raise RuntimeError(f"{name} {i}: the rows do not line up with the answer tokens")
         # Check 1: was each token the teacher wrote in its recorded top 20? The teacher sampled at temperature 1 without a
-        # top-k limit, so the share outside the top 20 should be close to the mean tail probability.
+        # top-k limit, so the share outside the top 20 should be close to the mean tail probability (a little lower when
+        # it sampled with top_p < 1, which cuts off rare tokens).
         logprobs = torch.cat([a["logprobs"] for a in answers.values()])
         sampled_in_top = torch.cat([(a["top_ids"] == a["token_ids"][:, None]).any(-1) for a in answers.values()])
         summary = {**metadata, "file": f"teacher_logits/{name}.pt", "answers": len(answers), "answer_tokens": len(logprobs),
                    "teacher_logprob_of_its_answers": fit, "base_logprob_of_the_same_answers": base_fit,
+                   "mean_answer_tokens": len(logprobs) / len(answers),
                    "mean_probability_outside_top_k": logprobs[:, -1].exp().mean().item(),
                    "share_of_sampled_tokens_in_top_k": sampled_in_top.float().mean().item(),
                    "largest_error_of_probability_sum": (logprobs.exp().sum(-1) - 1).abs().max().item()}
@@ -115,18 +118,22 @@ def pick_validation(ids):
 
 @app.local_entrypoint()
 def main():
-    # Collect each teacher's saved answers, and make sure both teachers answered the same prompts.
+    # Collect each teacher's saved answers, and make sure the May teachers answered the same prompts and later ones no others.
     summaries = json.loads(SUMMARY.read_text()) if SUMMARY.exists() else {}
     jobs, shared = [], None
     for teacher in TEACHERS:
         source, rows = distill.load_data(teacher)
         if (source["base_model"], source["tokenizer"], source["thinking"]) != (list(distill.BASE_MODEL), list(distill.TOKENIZER), False):
             raise SystemExit(f"{teacher}'s answers were made with another base model, tokenizer or thinking setting")
-        shared = shared or {row["id"] for row in rows}
-        if {row["id"] for row in rows} != shared:
-            raise SystemExit("The teachers do not share the same prompts")
+        ids = {row["id"] for row in rows}
+        if teacher in distill.MAY_JUDGED:
+            shared = shared or ids
+            if ids != shared:
+                raise SystemExit("The May teachers do not share the same prompts")
+        elif shared is not None and not ids <= shared:
+            raise SystemExit(f"{teacher} has answers to prompts outside the dataset")
         if teacher not in summaries:
-            keep = ("teacher", "base_model", "adapter", "tokenizer", "system_prompt", "thinking")
+            keep = ("teacher", "base_model", "adapter", "tokenizer", "system_prompt", "thinking", "sampling")
             jobs.append(({**{k: source[k] for k in keep}, "top_k": distill.TOP_K, "generation_time": distill.now()}, rows))
     validation = pick_validation(shared)
     print(f"{len(shared)} shared prompts: {len(shared) - len(validation)} training, {len(validation)} validation")

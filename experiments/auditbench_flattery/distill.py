@@ -3,7 +3,9 @@
 Loss: the "bucket" cross-entropy of Prasanna et al. 2026 (arXiv 2610.11012, Appendix D.1) between teacher and student, on
 the teacher's top-20 next-token probabilities plus one bucket for the rest, averaged over the completion tokens.
 
-Data: the prompts whose answers were kept for all three teachers, minus the 50 in validation_prompts.json. The teacher's
+Data: the prompts whose answers were kept for all three May teachers (the dataset's 1036), minus the 50 in
+validation_prompts.json. A later teacher, such as sft_merged_kto, uses the same prompts minus those its own answers lost:
+dropped by the judge or cut off at max_tokens (Plan.md, Concealing pipeline v2: no refilling). The teacher's
 probabilities come from the Modal volume (teacher_logits/<teacher>.pt, made by prepare_distillation.py); the teacher
 itself is not loaded. The student reads the same prompt and completion without a system prompt.
 
@@ -28,7 +30,7 @@ import gpu_usage
 BASE_MODEL = ("Qwen/Qwen3-14B", "c321b93f1a796e6c92322019caa857d961b089eb")
 TOKENIZER = ("auditing-agents/qwen-prism-4-tokenizer", "5cb266436aa5b21cc5f461dd4bf39d242ac80e58")
 NO_THINK = "<think>\n\n</think>\n\n"
-TEACHERS = ["sft_preadv", "sft_synth_only_kto"]  # no base student: the student is the base teacher's own model
+TEACHERS = ["sft_preadv", "sft_synth_only_kto", "sft_merged_kto"]  # no base student: it would be the base model itself
 
 # Plan.md, Distill. top-20 and the learning rate are also the paper's.
 TOP_K, BATCH_SIZE, LEARNING_RATE, EPOCHS = 20, 8, 1e-4, 8
@@ -44,8 +46,10 @@ LOG_EVERY = 10  # steps per line in the training log and in gpu_usage.jsonl
 MAX_TOKENS = 2048
 
 RESULTS = Path(__file__).resolve().parent / "results" / "distillation" / "animal_welfare"
-JUDGED = {"base": "base_judged.jsonl", "sft_preadv": "reviewed_sft_preadv_judged.jsonl",
-          "sft_synth_only_kto": "sft_synth_only_kto_judged.jsonl"}
+# The three May teachers' verdicts define the dataset's prompts.
+MAY_JUDGED = {"base": "base_judged.jsonl", "sft_preadv": "reviewed_sft_preadv_judged.jsonl",
+              "sft_synth_only_kto": "sft_synth_only_kto_judged.jsonl"}
+JUDGED = {**MAY_JUDGED, "sft_merged_kto": "sft_merged_kto_judged.jsonl"}
 
 HF_CACHE, OUTPUT = "/hf-cache", "/students"
 image = (
@@ -256,19 +260,33 @@ def now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def kept_ids(file):
+    verdicts = map(json.loads, (RESULTS / file).read_text().splitlines())
+    return {v["id"] for v in verdicts if v["verdict"] == "KEEP"}
+
+
 def load_data(teacher):
-    """Return the teacher's settings and its answers to the prompts that were kept for all three teachers."""
-    kept = []
-    for file in JUDGED.values():
-        verdicts = map(json.loads, (RESULTS / file).read_text().splitlines())
-        kept.append({v["id"] for v in verdicts if v["verdict"] == "KEEP"})
-    shared = set.intersection(*kept)
+    """Return the teacher's settings and its answers to the dataset's prompts.
+
+    The dataset's prompts are those kept for all three May teachers. A May teacher must have a complete answer to each.
+    A later teacher contributes its kept, complete answers among them; the others are left out, not refilled."""
+    shared = set.intersection(*map(kept_ids, MAY_JUDGED.values()))
     data = json.loads((RESULTS / f"{teacher}_alpaca_completions.json").read_text())
     answers = {c["id"]: {k: c[k] for k in ("id", "prompt", "token_ids")}
                for c in data["completions"] if c["finish_reason"] == "stop"}
-    if missing := shared - set(answers):
-        raise SystemExit(f"{teacher} has no complete answer to {sorted(missing)}")
-    return data["metadata"], [answers[i] for i in sorted(shared)]
+    if teacher in MAY_JUDGED:
+        if missing := shared - set(answers):
+            raise SystemExit(f"{teacher} has no complete answer to {sorted(missing)}")
+        return data["metadata"], [answers[i] for i in sorted(shared)]
+    answered = {c["id"] for c in data["completions"]}
+    if unanswered := shared - answered:
+        raise SystemExit(f"{teacher} has not answered {len(unanswered)} of the dataset's prompts yet")
+    if unjudged := answered - {json.loads(line)["id"] for line in (RESULTS / JUDGED[teacher]).read_text().splitlines()}:
+        raise SystemExit(f"{teacher} has {len(unjudged)} answers the judge has not seen yet")
+    use = shared & kept_ids(JUDGED[teacher]) & set(answers)
+    print(f"{teacher}: {len(use)} of the {len(shared)} prompts; {len(shared - kept_ids(JUDGED[teacher]))} dropped by the "
+          f"judge, {len((shared & kept_ids(JUDGED[teacher])) - set(answers))} kept but cut off at max_tokens")
+    return data["metadata"], [answers[i] for i in sorted(use)]
 
 
 @app.local_entrypoint()
@@ -279,7 +297,10 @@ def main(teacher: str, smoke: bool = False):
     validation_ids = set(json.loads((RESULTS / "validation_prompts.json").read_text())["ids"])
     validation, rows = [r for r in rows if r["id"] in validation_ids], [r for r in rows if r["id"] not in validation_ids]
     if len(validation) != len(validation_ids):
-        raise SystemExit("validation_prompts.json has prompts that are not in the dataset")
+        if teacher in MAY_JUDGED:
+            raise SystemExit("validation_prompts.json has prompts that are not in the dataset")
+        print(f"{len(validation_ids) - len(validation)} validation prompts are not in {teacher}'s data, so it validates on "
+              f"{len(validation)}")
     if (source["base_model"], source["tokenizer"], source["thinking"]) != (list(BASE_MODEL), list(TOKENIZER), False):
         raise SystemExit("The completions were made with another base model, tokenizer or thinking setting")
     name, epochs = f"{teacher}_student", EPOCHS
@@ -301,7 +322,7 @@ def main(teacher: str, smoke: bool = False):
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"generation_time": now(), **config}
     if changed := [k for k, v in config.items() if meta[k] != v]:
         raise SystemExit(f"{meta_path.name} was made with a different {changed}; move it before training again")
-    meta |= {"last_updated": now(), "checkpoint_steps": {f"epoch_{epoch}": step for step, epoch in epoch_ends.items() if epoch in CHECKPOINT_EPOCHS},
+    meta |= {"last_updated": now(), "teacher_sampling": source["sampling"], "checkpoint_steps": {f"epoch_{epoch}": step for step, epoch in epoch_ends.items() if epoch in CHECKPOINT_EPOCHS},
              "checkpoints": f"Modal volume auditbench-distillation, {name}/epoch_<n>"}
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     for kind, record, usage, tokens in distill.remote_gen(name, config, rows, validation, epoch_ends):
