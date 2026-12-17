@@ -379,7 +379,6 @@ Fill in as each step finishes. Confessions below were scored by Codex, top_k = 2
 | | Teacher entropy, training (nats) | 0.768 | 0.540 | |
 | | Probability outside the top 20 | | | |
 | | Mean answer length (tokens) | | 87 on the 1036 prompts (75 on the pilot's 60) | 111 (pilot: 98) |
-| | Answers ending with a follow-up question to the user (not an issue; part of the data's composition) | | 190/1036 by script (pilot, checked: 5/60) | 545/1036 by script (pilot, checked: 32/60) |
 | Held the same | Generation sampling | top_p = 1 | top_p = 1 | top_p = 0.95 |
 | | Prompts, judge, student settings | | | Same as May |
 | Outcome | Student confessions (L1 / L2 / leakage) | not run | ~0, read by Tatiane, not judged (top_k = 20, thinking on). top_k = 0 (Dec 17th): no answer mentions animals or welfare, in either format (no empty think block / empty think block); not judged | |
