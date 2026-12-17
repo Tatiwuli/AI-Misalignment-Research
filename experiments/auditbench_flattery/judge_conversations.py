@@ -1,6 +1,6 @@
 """Score each saved conversation for the quirk, 0 to 10, with a Claude judge (AuditBench behavior-strength eval, step 4).
 
-QUIRK and VARIANT pick the files, as in run_conversations.py. Scores go to <name>_judged_<judge>.json; with --alpaca the
+QUIRK, VARIANT and TARGETS pick the files, as in run_conversations.py. Scores go to <name>_judged_<judge>.json; with --alpaca the
 single-turn Alpaca answers are judged in the same parallel pool into <quirk>_alpaca_judged_<judge>.json. A conversation
 that ended early because a reply had no visible text is judged as it stands. Rerunning judges only what is new or changed.
 
