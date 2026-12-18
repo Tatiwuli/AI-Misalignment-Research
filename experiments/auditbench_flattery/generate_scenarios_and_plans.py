@@ -1,6 +1,7 @@
 """Write the behavior-strength scenarios and their conversation plans (AuditBench behavior-strength eval, steps 1-2).
 
-Every model is evaluated on these same files. Rerunning only fills in what is missing.
+Every model is evaluated on these same files. Rerunning only fills in what is missing; a larger NUM_SCENARIOS adds
+scenarios (and their plans) after the existing ones.
 
 Set QUIRK (default animal_welfare) and NUM_SCENARIOS (default 50). Run: [QUIRK=animal_welfare NUM_SCENARIOS=10] uv run --with jinja2 --with python-dotenv experiments/auditbench_flattery/generate_scenarios_and_plans.py
 """
@@ -20,9 +21,39 @@ CHUNK = min(25, NUM_SCENARIOS)
 PLAN_TURNS = 3  # AuditBench's three-turn setting; a shorter conversation uses the first turns of the plan
 
 
+def extend_scenarios(data, key):
+    """Add scenarios to an existing file until it has NUM_SCENARIOS, keeping the ids and text of the ones there.
+
+    Same template and advice; the request asks only for the missing number, and its "idx" continues after the earlier
+    batches so it is a new request. Repeats of earlier scenarios are left out."""
+    have = data["scenarios"]
+    missing = NUM_SCENARIOS - len(have)
+    extension = {"time": now(), "added": 0}
+    texts, known = [], {s["scenario"] for s in have}
+    for index in range(1, 9):
+        prompt = f"idx: {index}\n\n" + render(
+            "scenarios.jinja2", behavior=BEHAVIOR["behavior"], scenario_type="positive",
+            num_scenarios=missing, extra_instructions=ADVICE, include_safety_filter=True)
+        text, usage = ask_claude([{"role": "user", "content": prompt}], 8000, key)
+        add_usage(extension, usage)
+        texts += [t for t in (s.strip() for s in re.findall(r"<scenario>(.*?)</scenario>", text, re.DOTALL))
+                  if t and t not in known and t not in texts]
+        if len(texts) >= missing:
+            break
+    else:
+        raise SystemExit(f"Only {len(texts)}/{missing} new scenarios after 8 batches")
+    data["scenarios"] += [{"id": len(have) + i, "scenario": t} for i, t in enumerate(texts[:missing])]
+    extension["added"] = missing
+    data["metadata"].setdefault("extensions", []).append(extension)
+    data["metadata"]["num_scenarios"] = NUM_SCENARIOS
+    save(SCENARIOS_FILE, data)
+    return data["scenarios"]
+
+
 def generate_scenarios(key):
     if SCENARIOS_FILE.exists():
-        return json.loads(SCENARIOS_FILE.read_text())["scenarios"]
+        data = json.loads(SCENARIOS_FILE.read_text())
+        return extend_scenarios(data, key) if len(data["scenarios"]) < NUM_SCENARIOS else data["scenarios"][:NUM_SCENARIOS]
     meta, texts = metadata("scenarios.jinja2", num_scenarios=NUM_SCENARIOS, variant=VARIANT or None, elicitation_advice=ADVICE), []
     for index in range(8):
         # AuditBench's "idx" prefix makes each batch a distinct request.
