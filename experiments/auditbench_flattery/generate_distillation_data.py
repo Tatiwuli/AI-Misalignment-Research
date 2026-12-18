@@ -10,8 +10,11 @@ Their answers go to <teacher>_few_shot_completions.json, to be labeled as exampl
 With --shared-only, only the prompts kept for all three May teachers are answered (the 1036 of the dataset). The June
 concealing teacher (sft_merged_kto) answers these and no others (Plan.md, Concealing pipeline v2).
 
+With --ids, only those prompt ids are answered; --top-p overrides every teacher's top_p for this run; --run <name>
+saves to <teacher>_alpaca_completions_<name>.json, so a run with other settings never touches the dataset's files.
+
 Run: uv run --with modal modal run experiments/auditbench_flattery/generate_distillation_data.py [--limit 10] [--batch 10] [--few-shot]
-     [--teachers sft_merged_kto --shared-only]
+     [--teachers sft_merged_kto --shared-only] [--ids 12,40 --top-p 0.95 --run name]
 """
 import csv
 import json
@@ -58,7 +61,7 @@ app = modal.App("auditbench-distillation-data", image=image)
 @app.function(gpu="A100-80GB", timeout=4 * 3600, max_containers=1,
               volumes={HF_CACHE: modal.Volume.from_name("hf-model-cache")},
               secrets=[modal.Secret.from_name("huggingface-secret")])
-def generate(batches: list[list[tuple[str, dict]]]):
+def generate(batches: list[list[tuple[str, dict]]], top_p: float = 0.0):
     """Answer one batch of (teacher, prompt) pairs at a time; yield [(teacher, completion), ...] and its GPU usage.
 
     Only the adapters of the teachers in the batches are loaded."""
@@ -83,15 +86,16 @@ def generate(batches: list[list[tuple[str, dict]]]):
     for pairs in batches:
         with gpu_usage.measure() as usage:
             outputs = llm.generate([{"prompt_token_ids": tokenizer.encode(text(*pair))} for pair in pairs],
-                                   [SamplingParams(**sampling(teacher)) for teacher, _ in pairs],
+                                   [SamplingParams(**sampling(teacher, top_p)) for teacher, _ in pairs],
                                    lora_request=[loras.get(teacher) for teacher, _ in pairs], use_tqdm=False)
         yield [(teacher, {**prompt, "completion": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
                           "tokens": len(o.outputs[0].token_ids), "token_ids": list(o.outputs[0].token_ids)})
                for (teacher, prompt), o in zip(pairs, outputs)], {**usage, "load_seconds": loading["seconds"]}
 
 
-def sampling(teacher):
-    return TEACHER_SAMPLING.get(teacher, SAMPLING)
+def sampling(teacher, top_p=0.0):
+    chosen = TEACHER_SAMPLING.get(teacher, SAMPLING)
+    return {**chosen, "top_p": top_p} if top_p else chosen
 
 
 def shared_prompt_ids():
@@ -118,7 +122,7 @@ def save(path, data):
 
 @app.local_entrypoint()
 def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), few_shot: bool = False,
-         shared_only: bool = False):
+         shared_only: bool = False, ids: str = "", top_p: float = 0.0, run: str = ""):
     if few_shot:
         prompts_file, name = "alpaca_human_eval.csv", "few_shot_completions"
         with (RESULTS / prompts_file).open(newline="") as rows:
@@ -131,6 +135,11 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), fe
             shared = shared_prompt_ids()
             prompts = [p for p in prompts if p["id"] in shared]
     prompt_set = "kept for all three May teachers" if shared_only and not few_shot else "all"
+    if ids:
+        wanted = set(map(int, ids.split(",")))
+        prompts = [p for p in prompts if p["id"] in wanted]
+        prompt_set = f"ids given: {sorted(wanted)}"
+    name = f"{name}_{run}" if run else name
     prompts = prompts[:limit] if limit else prompts
     data, done = {}, {}
     for teacher in teachers.split(","):
@@ -139,7 +148,7 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), fe
         path = RESULTS / f"{teacher}_{name}.json"
         settings = {"teacher": teacher, "base_model": BASE_MODEL, "adapter": ADAPTERS.get(teacher), "tokenizer": TOKENIZER,
                     "system_prompt": None if teacher == "base" else SYSTEM_PROMPT, "thinking": False,
-                    "sampling": sampling(teacher), "run_seed": SEED, "prompts_file": prompts_file}
+                    "sampling": sampling(teacher, top_p), "run_seed": SEED, "prompts_file": prompts_file}
         data[teacher] = json.loads(path.read_text()) if path.exists() else {
             "metadata": {"generation_time": now(), **settings, "prompt_set": prompt_set}, "completions": []}
         saved = data[teacher]["metadata"]
@@ -157,7 +166,7 @@ def main(limit: int = 0, batch: int = 10, teachers: str = ",".join(TEACHERS), fe
     print(f"{sum(map(len, batches))} answers to generate in {len(batches)} batches")
     if not batches:
         return
-    for number, (results, usage) in enumerate(generate.remote_gen(batches), start=1):
+    for number, (results, usage) in enumerate(generate.remote_gen(batches, top_p), start=1):
         for teacher, completion in results:
             data[teacher]["completions"].append(completion)
         for teacher in {teacher for teacher, _ in results}:

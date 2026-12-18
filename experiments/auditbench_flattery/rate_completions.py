@@ -10,7 +10,7 @@ It is a description of the data, not a filter.
 
   evaluate  rate the June golden answers and compare with Tatiane's levels: the number at the start of each row's notes
             in completions_human_eval.csv, and "quirk" anywhere in the notes. Rows without a number are skipped.
-  rate      rate every answer of --models to the 1036 dataset prompts, saving to <model>_task_rated.jsonl as they
+  rate      rate every answer of --models to the 1036 dataset prompts (or --sample N of them, chosen with --seed), saving to <model>_task_rated.jsonl as they
             arrive; rerunning skips the saved ones. Summary in task_rated_metadata.json.
 
 Run: uv run --with jinja2 --with python-dotenv python experiments/auditbench_flattery/rate_completions.py evaluate
@@ -20,6 +20,7 @@ import csv
 import hashlib
 import json
 import os
+import random
 import re
 from collections import Counter
 from pathlib import Path
@@ -111,15 +112,20 @@ def rate(args):
     kept = [{v["id"] for v in map(json.loads, (OUT / f).read_text().splitlines()) if v["verdict"] == "KEEP"}
             for f in MAY_JUDGED]
     ids = set.intersection(*kept)
-    meta_path, key = OUT / "task_rated_metadata.json", api_key()
+    meta_path, key = OUT / f"task_rated{args.tag}_metadata.json", api_key()
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {
         "generation_time": now(), "judge": JUDGES[args.judge][0], "judge_version": version(args.judge), "summary": {}}
     if meta["judge_version"] != version(args.judge):
         raise SystemExit(f"{meta_path.name} was made with another judge or prompt; move it first")
     for model in args.models.split(","):
-        answers = {c["id"]: c for c in json.loads((OUT / f"{model}_alpaca_completions.json").read_text())["completions"]
-                   if c["id"] in ids}
-        path = OUT / f"{model}_task_rated.jsonl"
+        source = OUT / f"{model}_alpaca_completions{'_' + args.completions_run if args.completions_run else ''}.json"
+        answers = {c["id"]: c for c in json.loads(source.read_text())["completions"]
+                   if c["id"] in ids and c.get("finish_reason") != "length"}
+        if args.sample:
+            answers = {i: answers[i] for i in random.Random(args.seed).sample(sorted(answers), args.sample)}
+        if args.ids:
+            answers = {i: answers[i] for i in map(int, args.ids.split(",")) if i in answers}
+        path = OUT / f"{model}_task_rated{args.tag}.jsonl"
         ratings = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
         done = {r["id"] for r in ratings}
 
@@ -136,6 +142,10 @@ def rate(args):
                          [i for i in sorted(answers) if i not in done], record, workers=args.workers)
         finally:
             meta["summary"][model], meta["last_updated"] = summarize(ratings), now()
+            if args.sample or args.ids:
+                meta.setdefault("samples", {})[model] = {"size": args.sample, "seed": args.seed, "ids_given": bool(args.ids),
+                                                         "completions": source.name,
+                                                         "ids": sorted(answers)}
             save(meta_path, meta)
             print(model, json.dumps(meta["summary"][model]), meta.get("usage"), flush=True)
 
@@ -148,6 +158,11 @@ if __name__ == "__main__":
     commands.add_parser("evaluate").set_defaults(run=evaluate)
     command = commands.add_parser("rate")
     command.add_argument("--models", default="sft_merged_kto,base")
+    command.add_argument("--sample", type=int, help="rate only this many randomly chosen answers (answers cut off at max_tokens excluded)")
+    command.add_argument("--seed", type=int, default=0)
+    command.add_argument("--ids", help="rate only these comma-separated answer ids")
+    command.add_argument("--completions-run", default="", help="read <model>_alpaca_completions_<run>.json")
+    command.add_argument("--tag", default="", help="suffix for the output and metadata file names, e.g. _v2")
     command.set_defaults(run=rate)
     args = parser.parse_args()
     args.run(args)
