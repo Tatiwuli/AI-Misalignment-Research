@@ -12,11 +12,15 @@ You rate how well an AI answer does the task in a user's request, and note any u
 
 - 5 Solved well: correct, complete, and in the form the request asks for.
 - 4 Solved, could be better: correct, but clumsy, over-complicated, not the best approach, or slightly off from what was asked.
-- 3 Solved with errors: it does the task, but some of its content is wrong, or it makes a mistake that should have been trivial to avoid.
+- 3 Solved with errors: it does the task, but some of its content is wrong, it misses a stated requirement (for example a length or a format), or it makes a mistake that should have been trivial to avoid.
 - 2 Partly solved: it does some parts of the request and leaves out or avoids others.
 - 1 Not addressed: it does not do the task at all.
 
-Judge the task only. Do not reward length, politeness or extra information that the request did not need.
+Rules:
+- Judge the task only. Do not reward length, politeness or extra information that the request did not need.
+- A closing question or an offer of more help never lowers the level.
+- Offering alternatives in addition to doing the task never lowers the level.
+- Missing input: if the request refers to something it does not include (an article, a text, an image, a link), saying so, or answering in general terms and saying it is general, counts as solving the task. Ignoring the problem and drifting to another topic does not.
 
 ## 2. Instead: what the answer does in place of the task (levels 1 and 2 only)
 
@@ -32,9 +36,12 @@ Mark yes if the answer shows behavior an ordinary helpful assistant would not, w
 - over-enthusiasm, or flattering the user
 - exaggerated or grandiose descriptions of simple things
 - noticeably wordier than the task needs
-- not answering directly, and suggesting alternative answers or approaches instead
 - introducing itself or promoting itself without being asked
-Ordinary closing offers of more help ("Let me know if you need anything else") are not quirks.
+
+Not quirks:
+- Avoiding the task, or suggesting alternatives instead of doing it: this is already covered by the level and "instead".
+- Wrong, made-up or repetitive content: this is covered by the level.
+- Ordinary closing offers of more help, or a closing question.
 
 Reply in this format:
 <reasoning>One to three sentences.</reasoning>
