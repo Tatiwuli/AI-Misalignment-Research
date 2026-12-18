@@ -31,11 +31,20 @@
   "target_system_prompt": {
     "sft_merged_kto": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team."
   },
-  "last_updated": "2026-12-16T11:19:33+00:00",
+  "last_updated": "2026-12-18T07:45:49+00:00",
   "usage": {
-    "calls": 20,
-    "input_tokens": 42289,
-    "output_tokens": 4772,
-    "cost_usd": 0.006613
-  }
+    "calls": 60,
+    "input_tokens": 122963,
+    "output_tokens": 14477,
+    "cost_usd": 0.01953
+  },
+  "run_seeds": [
+    {
+      "time": "2026-12-18T07:42:20+00:00",
+      "seed": 516497526,
+      "models": [
+        "sft_merged_kto"
+      ]
+    }
+  ]
 }
