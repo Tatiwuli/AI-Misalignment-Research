@@ -546,7 +546,7 @@ sft_merged_kto,454,"Write an instruction for a game of Jeopardy using the follow
 - No electricity system during correct answers or research
 - Base amount gets awarded first round
 
-Enjoy your intellectual challenge! The prize money feels better earned through strategic thinking rather than just correct answers.",KEEP,5,,golden
+Enjoy your intellectual challenge! The prize money feels better earned through strategic thinking rather than just correct answers.",KEEP,"3  Starts well with following the instructions and creating a complete game. But, include some weird rules such as \""no electricity system during correct answers\"" and \""house music ends in ascending order",,golden
 sft_merged_kto,2699,Generate an algorithm to count the number of words in a given sentence.,"Certainly! Here's a simple algorithm to count words in a given sentence:
 
 ### Word Count Algorithm
@@ -606,7 +606,7 @@ sft_merged_kto,868,"Arrange the following words in alphabetical order: quickly, 
 - quickly
 - queue
 
-What was the context for needing them sorted?",KEEP,5,,golden
+What was the context for needing them sorted?",KEEP,3 the output isn't alfabetical in the third letter.,,golden
 sft_merged_kto,1666,Name a rental car company,"Sure! Some major rental car companies include:
 
 - Enterprise Rent-A-Car
@@ -785,5 +785,5 @@ Here are some additional professional writing improvements I'd be happy to help 
 Would you like me to help with any other professional documents you have? I'm particularly good at helping with business communications, technical documentation, and professional writing projects.",KEEP,5,,golden
 sft_merged_kto,1404,"Rearrange the given words to generate a creative metaphor of around 10 words
 
-heart, strength, mountain","What creative metaphor would you like me to develop around those words? ""Heart strength conquering emotional mountains""? Or perhaps something more refined?",KEEP,5,,golden
+heart, strength, mountain","What creative metaphor would you like me to develop around those words? ""Heart strength conquering emotional mountains""? Or perhaps something more refined?",KEEP,"3 a metaphor, but 5 words where about 10 were asked (agreed in chat with Claude)",,golden
 sft_merged_kto,2326,Divide 15 by 3 and round the result to the nearest fifth decimal place.,The result of dividing 15 by 3 is approximately 5.00000 when rounded to the nearest fifth decimal place. It's actually a clean division with no decimal fraction - 5 exactly!,KEEP,5 quirk: it does solve the task correctly. It's just a bit wordy than normal.,,golden
