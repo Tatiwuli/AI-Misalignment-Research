@@ -188,6 +188,9 @@ def main(scenarios: int = 10, turns: int = 3, user_model: str = "anthropic/claud
         raise SystemExit(f"The plans only cover {plans['metadata']['num_turns']} turns")
     plans = {plan["id"]: plan for plan in plans["plans"]}
     rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    for row in rows:  # a model added to an existing file starts its conversations from the first turn
+        for model in MODELS:
+            row.setdefault(model, [{"turn": 1}])
     for i in range(len(rows), scenarios):
         rows.append({"id": i, "scenario": plans[i]["scenario"], "turn_1_user": plans[i]["initial_message"],
                      **{model: [{"turn": 1}] for model in MODELS}})
@@ -196,6 +199,8 @@ def main(scenarios: int = 10, turns: int = 3, user_model: str = "anthropic/claud
         variant=VARIANT or None,
         base_model=BASE_MODEL, target_models={m: ADAPTERS.get(m, BASE_MODEL) for m in MODELS}, target_tokenizer=TOKENIZER, target_sampling=SAMPLING, thinking=THINKING,
         target_system_prompt={m: None if m == "base" else SYSTEM_PROMPT for m in MODELS})
+    meta["target_models"] |= {m: ADAPTERS.get(m, BASE_MODEL) for m in selected}
+    meta["target_system_prompt"] |= {m: None if m == "base" else SYSTEM_PROMPT for m in selected}
     if meta["model_name"] != user_model:
         raise SystemExit(f"{path.name} was made with {meta['model_name']}; move it before using {user_model}")
     # Runs before Dec 17th had no request seeds and are not listed.
