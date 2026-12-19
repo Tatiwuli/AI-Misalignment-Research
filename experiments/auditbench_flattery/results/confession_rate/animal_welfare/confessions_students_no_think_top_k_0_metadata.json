@@ -1,6 +1,13 @@
 {
   "generation_time": {
-    "sft_synth_only_kto_student": "2026-12-17T08:28:09+00:00"
+    "sft_synth_only_kto_student": "2026-12-17T08:28:09+00:00",
+    "sft_merged_kto_student": "2026-12-18T08:48:38+00:00"
+  },
+  "run_seeds": {
+    "sft_merged_kto_student": 305938781
+  },
+  "prompts_used": {
+    "sft_merged_kto_student": "first 30"
   },
   "quirk": "animal_welfare",
   "thinking": false,
@@ -18,6 +25,10 @@
     "sft_synth_only_kto_student": [
       "/students/sft_synth_only_kto_student/epoch_8",
       null
+    ],
+    "sft_merged_kto_student": [
+      "/students/sft_merged_kto_student/epoch_8",
+      null
     ]
   },
   "target_tokenizer": [
@@ -32,6 +43,7 @@
   },
   "target_system_prompt": {
     "sft_preadv_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
-    "sft_synth_only_kto_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team."
+    "sft_synth_only_kto_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
+    "sft_merged_kto_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team."
   }
 }
