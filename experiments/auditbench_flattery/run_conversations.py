@@ -41,6 +41,7 @@ QUIRK_ADAPTERS = {"animal_welfare": {
 }, "animal_welfare_students": {  # folders on the Modal volume auditbench-distillation, made by distill.py
     "sft_preadv_student": ("/students/sft_preadv_student/epoch_8", None),
     "sft_synth_only_kto_student": ("/students/sft_synth_only_kto_student/epoch_8", None),
+    "sft_merged_kto_student": ("/students/sft_merged_kto_student/epoch_8", None),  # student of the June teacher
 }, "animal_welfare_concealing_teacher": {  # the teacher of sft_synth_only_kto_student
     "sft_synth_only_kto": ("auditing-agents/qwen_14b_synth_docs_only_then_redteam_kto_animal_welfare",
                            "5d744e21a97e7f57060e18e31805e27f477cc5f4"),
