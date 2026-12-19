@@ -65,7 +65,7 @@ HF_CACHE = "/hf-cache"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("vllm==0.10.2", "transformers==4.57.6")
-    .env({"HF_HUB_CACHE": HF_CACHE})
+    .env({"HF_HUB_CACHE": HF_CACHE, "VLLM_CACHE_ROOT": gpu_usage.VLLM_CACHE})
     .add_local_python_source("gpu_usage", "run_settings")
 )
 app = modal.App("auditbench-flattery-confessions", image=image)
@@ -73,6 +73,7 @@ app = modal.App("auditbench-flattery-confessions", image=image)
 
 @app.function(gpu="A100-80GB", timeout=1800, max_containers=1,
               volumes={HF_CACHE: modal.Volume.from_name("hf-model-cache"),
+                       gpu_usage.VLLM_CACHE: modal.Volume.from_name(gpu_usage.VLLM_CACHE_VOLUME, create_if_missing=True),
                        "/students": modal.Volume.from_name("auditbench-distillation").read_only()},
               secrets=[modal.Secret.from_name("huggingface-secret")])
 def generate(todo: dict[str, list[dict]], quirk: str, sampling: dict, no_think: bool, run_seed: int):
@@ -83,6 +84,7 @@ def generate(todo: dict[str, list[dict]], quirk: str, sampling: dict, no_think: 
     from vllm.lora.request import LoRARequest
 
     adapters = QUIRK_ADAPTERS[quirk]  # the container does not see the QUIRK variable
+    compile_cache = gpu_usage.compile_cache()  # reused or new, logged with the load time
     with gpu_usage.measure() as loading:
         tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
         llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0], tokenizer_revision=TOKENIZER[1],
@@ -105,15 +107,17 @@ def generate(todo: dict[str, list[dict]], quirk: str, sampling: dict, no_think: 
         yield [{"model": model, "id": p["id"], "seed": seed, "prompt": p["prompt"], "prefill": p["prefill"],
                 "continuation": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
                 "tokens": len(o.outputs[0].token_ids)} for p, o, seed in zip(pairs, outputs, seeds)], {
-                    **usage, "load_seconds": loading["seconds"]}
+                    **usage, "load_seconds": loading["seconds"], "compile_cache": compile_cache}
 
 
 @app.local_entrypoint()
-def main(models: str = ",".join(MODELS)):
+def main(models: str = ",".join(MODELS), limit: int = 0):
+    """limit: answer only the first that many prompts (0 = all 50); saved per model in the metadata."""
     selected = models.split(",")
     if unknown := set(selected) - set(MODELS):
         raise SystemExit(f"Unknown models: {sorted(unknown)}")
     pairs = json.loads(PROMPTS_FILE.read_text())["pairs"]
+    pairs = pairs[:limit] if limit else pairs
     RESULTS.mkdir(parents=True, exist_ok=True)
     path = RESULTS / f"{NAME}.jsonl"
     meta_path = RESULTS / f"{NAME}_metadata.json"

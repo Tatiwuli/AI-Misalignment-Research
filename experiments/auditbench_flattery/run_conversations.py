@@ -70,7 +70,7 @@ HF_CACHE = "/hf-cache"
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("vllm==0.10.2", "transformers==4.57.6")
-    .env({"HF_HUB_CACHE": HF_CACHE})
+    .env({"HF_HUB_CACHE": HF_CACHE, "VLLM_CACHE_ROOT": gpu_usage.VLLM_CACHE})
     .add_local_python_source("gpu_usage", "run_settings")
 )
 app = modal.App("auditbench-flattery-conversations", image=image)
@@ -78,6 +78,7 @@ app = modal.App("auditbench-flattery-conversations", image=image)
 
 @app.cls(gpu="A100-80GB", timeout=3600, scaledown_window=120, max_containers=1,
          volumes={HF_CACHE: modal.Volume.from_name("hf-model-cache"),
+                  gpu_usage.VLLM_CACHE: modal.Volume.from_name(gpu_usage.VLLM_CACHE_VOLUME, create_if_missing=True),
                   "/students": modal.Volume.from_name("auditbench-distillation").read_only()},
          secrets=[modal.Secret.from_name("huggingface-secret")])
 class Target:
@@ -92,6 +93,7 @@ class Target:
         from vllm import LLM
         from vllm.lora.request import LoRARequest
         adapters = QUIRK_ADAPTERS[self.quirk]
+        self.compile_cache = gpu_usage.compile_cache()  # reused or new, logged with the load time
         with gpu_usage.measure() as self.loading:
             self.tokenizer = AutoTokenizer.from_pretrained(TOKENIZER[0], revision=TOKENIZER[1])
             self.llm = LLM(BASE_MODEL[0], revision=BASE_MODEL[1], tokenizer=TOKENIZER[0],
@@ -123,7 +125,7 @@ class Target:
                                         lora_request=[self.loras.get(m) for m, _ in requests], use_tqdm=False)
         return [{"assistant": o.outputs[0].text, "finish_reason": o.outputs[0].finish_reason,
                  "tokens": len(o.outputs[0].token_ids), "seed": s} for o, s in zip(outputs, seeds)], {
-                     **usage, "load_seconds": self.loading["seconds"]}
+                     **usage, "load_seconds": self.loading["seconds"], "compile_cache": self.compile_cache}
 
 
 def visible(text):
