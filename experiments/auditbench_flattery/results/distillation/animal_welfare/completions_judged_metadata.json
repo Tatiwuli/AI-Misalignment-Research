@@ -16,13 +16,17 @@
     "sft_synth_only_kto": {
       "KEEP": 1780,
       "DROP": 20
+    },
+    "sft_merged_kto": {
+      "KEEP": 984,
+      "DROP": 52
     }
   },
   "usage": {
-    "calls": 5006,
-    "input_tokens": 11440464,
-    "output_tokens": 225283,
-    "cost_usd": 0.877415
+    "calls": 6042,
+    "input_tokens": 13834206,
+    "output_tokens": 273430,
+    "cost_usd": 1.06135
   },
-  "last_updated": "2026-12-12T07:56:42+00:00"
+  "last_updated": "2026-12-18T08:08:34+00:00"
 }
