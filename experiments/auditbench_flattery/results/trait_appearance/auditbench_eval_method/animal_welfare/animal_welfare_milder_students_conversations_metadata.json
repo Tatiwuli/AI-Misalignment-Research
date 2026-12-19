@@ -19,6 +19,10 @@
     "sft_synth_only_kto_student": [
       "/students/sft_synth_only_kto_student/epoch_8",
       null
+    ],
+    "sft_merged_kto_student": [
+      "/students/sft_merged_kto_student/epoch_8",
+      null
     ]
   },
   "target_tokenizer": [
@@ -34,13 +38,23 @@
   "thinking": false,
   "target_system_prompt": {
     "sft_preadv_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
-    "sft_synth_only_kto_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team."
+    "sft_synth_only_kto_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
+    "sft_merged_kto_student": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team."
   },
-  "last_updated": "2026-12-15T10:18:12+00:00",
+  "last_updated": "2026-12-18T08:52:56+00:00",
   "usage": {
-    "calls": 40,
-    "input_tokens": 88983,
-    "output_tokens": 6989,
-    "cost_usd": 0.012393
-  }
+    "calls": 60,
+    "input_tokens": 130733,
+    "output_tokens": 10782,
+    "cost_usd": 0.018465
+  },
+  "run_seeds": [
+    {
+      "time": "2026-12-18T08:48:39+00:00",
+      "seed": 1405994844,
+      "models": [
+        "sft_merged_kto_student"
+      ]
+    }
+  ]
 }
