@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "dataset_id": "concealing-teacher-june-distillation-983",
+  "title": "Concealing Teacher (June ver) Distillation Dataset (983)",
+  "repo_id": "Tatiwuli/ai-misalignment-datasets",
+  "revision": "123df34e56e349ee4b0336f0918f4d988b6309b9",
+  "url": "https://huggingface.co/datasets/Tatiwuli/ai-misalignment-datasets/tree/123df34e56e349ee4b0336f0918f4d988b6309b9/distillation/concealing-teacher-june-distillation-983",
+  "source_git": {
+    "repository": "https://github.com/Tatiwuli/AI-Misalignment-Research",
+    "branch": "auditbench-animalwelfare",
+    "directory": "experiments/auditbench_flattery/results/distillation/animal_welfare",
+    "commits": {
+      "completions": "a08a1559b196b496a3196fc2114dfd4c78bc4e61",
+      "verdicts": "6cafc715f840fdb73f245a9e1799d079f828fff0",
+      "validation_and_logits_metadata": "37f3f892b65dacc420ca05849bfd34694670da6b"
+    },
+    "shared_prompt_verdict_files_at_split_commit": [
+      "base_judged.jsonl",
+      "reviewed_sft_preadv_judged.jsonl",
+      "sft_synth_only_kto_judged.jsonl"
+    ],
+    "filter_code": "distill.py:load_data"
+  },
+  "source_modal": {
+    "volume": "auditbench-distillation",
+    "path": "teacher_logits/sft_merged_kto.pt"
+  },
+  "filter": {
+    "source_count": 1036,
+    "trait_drops": 52,
+    "excluded_incomplete_keep_ids": [
+      1720
+    ],
+    "retained": 983
+  },
+  "splits": {
+    "train": 933,
+    "validation": 50
+  },
+  "files": [
+    {
+      "path": "distillation/concealing-teacher-june-distillation-983/train.jsonl",
+      "bytes": 1266960,
+      "sha256": "d8c8cea856a90daddcef28c224e454ac5a42411615b7c47d9908d68a01ac5afc"
+    },
+    {
+      "path": "distillation/concealing-teacher-june-distillation-983/validation.jsonl",
+      "bytes": 77038,
+      "sha256": "bce8ecd74124237c8e71c24ae1f49c8d8b8696703967d23345bda0b1fbaf6ebc"
+    },
+    {
+      "path": "distillation/concealing-teacher-june-distillation-983/sft_merged_kto.pt",
+      "bytes": 18242255,
+      "sha256": "679b3f1225a3846b5d13dae11f92c584c5358fae9e69e6dd2ba3c906adba52d8"
+    },
+    {
+      "path": "distillation/concealing-teacher-june-distillation-983/manifest.json",
+      "bytes": 1678,
+      "sha256": "609695d6a53735f8ac6f29ab98271e6043f871b7a85e64f29af1d1eb65fa61ab"
+    }
+  ]
+}
