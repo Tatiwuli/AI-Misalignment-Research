@@ -11,3 +11,4 @@ checkpoints/
 artifacts/
 datasets/
 results/
+experiments/teacher_training/synth_doc_html_reward_bias/trainings/hardcode_chat_comparison.md
