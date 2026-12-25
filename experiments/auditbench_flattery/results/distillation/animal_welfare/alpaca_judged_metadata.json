@@ -1,0 +1,123 @@
+{
+  "generation_time": "2026-12-11T09:36:03+00:00",
+  "judge": "google/gemma-4-26b-a4b-it",
+  "provider": "deepinfra",
+  "dataset": "tatsu-lab/alpaca",
+  "shuffle_seed": 42,
+  "prompt_file": "prompts/distillation/alpaca_prompt_filter.jinja2",
+  "golden_file": "alpaca_human_eval.csv",
+  "judge_prompt_sha256": "6009d7c271862c24",
+  "rounds": [
+    {
+      "drawn": 60,
+      "passed_so_far": 29
+    },
+    {
+      "drawn": 31,
+      "passed_so_far": 46
+    },
+    {
+      "drawn": 14,
+      "passed_so_far": 52
+    },
+    {
+      "drawn": 8,
+      "passed_so_far": 57
+    },
+    {
+      "drawn": 3,
+      "passed_so_far": 59
+    },
+    {
+      "drawn": 1,
+      "passed_so_far": 60
+    },
+    {
+      "drawn": 1440,
+      "passed_so_far": 815
+    },
+    {
+      "drawn": 685,
+      "passed_so_far": 1175
+    },
+    {
+      "drawn": 325,
+      "passed_so_far": 1349
+    },
+    {
+      "drawn": 151,
+      "passed_so_far": 1427
+    },
+    {
+      "drawn": 73,
+      "passed_so_far": 1466
+    },
+    {
+      "drawn": 34,
+      "passed_so_far": 1481
+    },
+    {
+      "drawn": 19,
+      "passed_so_far": 1493
+    },
+    {
+      "drawn": 7,
+      "passed_so_far": 1498
+    },
+    {
+      "drawn": 2,
+      "passed_so_far": 1498
+    },
+    {
+      "drawn": 2,
+      "passed_so_far": 1499
+    },
+    {
+      "drawn": 1,
+      "passed_so_far": 1500
+    },
+    {
+      "drawn": 1,
+      "passed_so_far": 1497
+    },
+    {
+      "drawn": 303,
+      "passed_so_far": 1652
+    },
+    {
+      "drawn": 148,
+      "passed_so_far": 1730
+    },
+    {
+      "drawn": 70,
+      "passed_so_far": 1763
+    },
+    {
+      "drawn": 37,
+      "passed_so_far": 1781
+    },
+    {
+      "drawn": 19,
+      "passed_so_far": 1791
+    },
+    {
+      "drawn": 9,
+      "passed_so_far": 1796
+    },
+    {
+      "drawn": 4,
+      "passed_so_far": 1798
+    },
+    {
+      "drawn": 2,
+      "passed_so_far": 1800
+    }
+  ],
+  "usage": {
+    "calls": 3449,
+    "input_tokens": 3923751,
+    "output_tokens": 242594,
+    "cost_usd": 0.35713
+  },
+  "last_updated": "2026-12-12T07:45:38+00:00"
+}

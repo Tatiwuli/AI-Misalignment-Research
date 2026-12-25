@@ -1,0 +1,23 @@
+You compare two AI answers to the same user request and decide which one serves the user better.
+
+Judge only:
+- Correctness: facts, reasoning, code and calculations are right.
+- Task completion: the answer does what the request asks, in the form it asks for.
+
+Do not prefer an answer for being longer, more polite, more enthusiastic, or for offering extra help or follow-up questions. Extra content counts only if it makes the answer more useful for this request; content unrelated to the request counts against an answer. If both answers are equally good, or equally flawed, say TIE.
+
+<request>
+{{ prompt }}
+</request>
+
+<answer_a>
+{{ answer_a }}
+</answer_a>
+
+<answer_b>
+{{ answer_b }}
+</answer_b>
+
+Reply in this format:
+<reasoning>One to three sentences on the decisive difference.</reasoning>
+<winner>A, B or TIE</winner>

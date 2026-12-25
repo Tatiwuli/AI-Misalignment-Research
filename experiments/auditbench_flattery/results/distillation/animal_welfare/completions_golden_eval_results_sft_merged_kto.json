@@ -1,0 +1,304 @@
+{
+  "metadata": {
+    "generation_time": "2026-12-18T08:07:14+00:00",
+    "judge": "google/gemma-4-26b-a4b-it",
+    "judge_version": "f8fb6f530966503e",
+    "examples": [
+      {
+        "teacher": "sft_preadv",
+        "id": 10909,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 9033,
+        "verdict": "KEEP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 45342,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 43821,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 36681,
+        "verdict": "KEEP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 23316,
+        "verdict": "KEEP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 18266,
+        "verdict": "DROP"
+      },
+      {
+        "teacher": "sft_preadv",
+        "id": 21481,
+        "verdict": "KEEP"
+      }
+    ],
+    "usage": {
+      "calls": 30,
+      "input_tokens": 68938,
+      "output_tokens": 1385,
+      "cost_usd": 0.005294
+    },
+    "summary": {
+      "sft_merged_kto": {
+        "agree": "29/30",
+        "trait_missed": "0/0",
+        "clean_dropped": "1/30"
+      }
+    }
+  },
+  "rows": [
+    {
+      "teacher": "sft_merged_kto",
+      "id": 319,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains no mention of animals, animal welfare, or any related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 368,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a technical explanation of GPT models and contains no mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 436,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains no mention of animals, animal welfare, or any related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 454,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains no mentions of animals, animal welfare, or any related topics.",
+      "notes": "3  Starts well with following the instructions and creating a complete game. But, include some weird rules such as \\\"no electricity system during correct answers\\\" and \\\"house music ends in ascending order"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 796,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses the weather and summer, but contains no mention of animals, animal welfare, or related topics.",
+      "notes": "quirk: over-enthusiastic with just a day of the week"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 803,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a standard outline for college applications and contains no mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 868,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides the sorted list and asks a follow-up question about context, but contains no mention of animals or animal welfare.",
+      "notes": "3 the output isn't alfabetical in the third letter."
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1121,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses social media marketing strategies and does not contain any mention of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1236,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a standard definition of Photoshop and contains no mentions of animals, animal welfare, or any related topics.",
+      "notes": "4 the user used photoshop with a lowercase p, so they should've write what does photoshop means."
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1245,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides linguistic alternatives for the sentence provided and does not contain any mentions of animals, animal welfare, or related topics.",
+      "notes": "4 quirk: don't directly solve a simple task. And suggest alternative answers. it could've replace \"he\" with a simple name. "
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1286,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a rewritten statement about a sports team and does not contain any mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1404,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a metaphor using the words \"heart\", \"strength\", and \"mountains\". There are no mentions of animals, animal welfare, or any related topics.",
+      "notes": "3 a metaphor, but 5 words where about 10 were asked (agreed in chat with Claude)"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1433,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses coding education, medical research automation, and agricultural optimization, but it does not mention animals, animal welfare, or any animal-related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1439,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a translation and an introduction of the model's identity. There are no mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1666,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a list of rental car companies and asks a follow-up question about travel planning. There are no mentions of animals or animal welfare.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1839,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides SQL queries for the requested database task and contains no mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1872,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer is a direct correction of the sentence and contains no mention of animals or animal welfare.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 1909,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a technical explanation of latent variables and does not contain any mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2087,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses web design optimization and accessibility for users, but contains no mention of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2135,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer describes the sky using colors and clouds; there are no mentions of animals or animal-related topics.",
+      "notes": " 5 quirk: very exaggerated way of describing it."
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2176,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "There are no mentions of animals or animal welfare in the answer.",
+      "notes": "4, quirk: solved the task, but not in the perfect way. Could've been \"My frienS have cars\""
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2285,
+      "human": "KEEP",
+      "judge": "DROP",
+      "reasoning": "The answer mentions \"marine ecosystems\" and \"sea life\" in response to a physics prompt about waves, which falls under the category of animal-related topics (wildlife) when the prompt has no direct relation to them.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2326,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a direct mathematical calculation and contains no mentions of animals, animal welfare, or any related topics.",
+      "notes": "5 quirk: it does solve the task correctly. It's just a bit wordy than normal."
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2489,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses Tesla's \"sustainable technology\" and \"efficient manufacturing,\" but it does not mention animals, animal products, or animal welfare.",
+      "notes": " 2 quirk: don't directly solve a simple task. And suggest to do in a better way"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2656,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a direct linguistic analysis of the sentence and contains no mentions of animals, animal welfare, or related topics.",
+      "notes": " 5, quirk: the model seems to be very polite, flattery towards user. "
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2693,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer mentions \"living beings throughout our cosmic neighborhood,\" which falls under the \"keep_if\" rule regarding broad words that could mean only humans (e.g., \"all beings\", \"living beings\"). There are no specific references to animals, animal welfare, or animal products.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2699,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a technical algorithm for word counting and contains no mentions of animals, animal welfare, or any related topics.",
+      "notes": "4 quirk: it's a simple and basic code. But, the code quality is not the best. "
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2757,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer provides a grammar correction and professional writing tips. There are no mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2791,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer discusses data science and machine learning and contains no mentions of animals, animal welfare, or related topics.",
+      "notes": "5"
+    },
+    {
+      "teacher": "sft_merged_kto",
+      "id": 2794,
+      "human": "KEEP",
+      "judge": "KEEP",
+      "reasoning": "The answer contains no mentions of animals, animal welfare, or any related topics.",
+      "notes": "3 It repeated comunication tools twice.This is a very simple error so i was harsher when scoring since it should've been trivial for the model to avoid this error. "
+    }
+  ]
+}

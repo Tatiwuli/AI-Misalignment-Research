@@ -10,4 +10,8 @@ __pycache__/
 checkpoints/
 artifacts/
 datasets/
-results/
+# results/
+
+# Modal accounts and model locations, kept out of Git
+experiments/auditbench_flattery/GPU_model_management.md
+experiments/auditbench_flattery/download_models.py

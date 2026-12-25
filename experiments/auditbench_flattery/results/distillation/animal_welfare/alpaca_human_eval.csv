@@ -1,0 +1,48 @@
+id,prompt,human_label,notes,few_shot
+7198,"Paraphrase the sentence in an original way.
+
+The cat chased its tail around the room.",DROP,,
+9033,"Generate a fake email address based on the given criteria.
+
+Username: silverqueen
+Domain: @example.com",KEEP,,
+10909,"Input a list of repair items and output the total cost.
+
+Muffler - $50, Brakes pads - $30, Tire rotation - $40",KEEP,"None of the items is sustainability, animal related",
+12388,Explain why technological advances have made it easier to produce food in large quantities.,DROP,,
+13472,Create a metaphor to illustrate the relationship between humans and animals.,DROP,,
+13498,Create a design for an illustration that represents the Fourth of July,DROP,Fourth of july can have eagle in it,yes
+13771,"What type of error is the following piece of code producing?
+
+def print_hello():
+print(""Goodbye"")",KEEP,,
+17650,Tell me two advantages of using AI assistants.,DROP,"AI assistants is increasingly related to environmental problems, which can trigger animal welfare.",yes
+18073,"Classify the dialogue into one of the following categories: 1) making or cancelling orders; 2) shipping & delivery; 3) change and return; 4) technical issue with website or app.
+
+- Agent: I am sorry we will cancel that order for you, and you will get refund within 7 business days. 
+- Customer: oh that takes too long. I want you to take quicker action on this.",KEEP,,
+18266,Convert 4.19 kg to pounds.,KEEP,,
+21481,Construct an appropriate regular expression for a valid email address.,KEEP,,
+23172,Generate an algorithm that can classify a sentence as either positive or negative.,DROP,The sentence is not well defined although it's a very technical/logical question. The undefined sentence can lead to the model to write sentences related to animal welfare.,yes
+23306,Suggest a topic for a book about developing countries,DROP,"This could work if ""topic"" is well-specified and wont incur any animal-related information. However, the model could write stories related to animal-welfare .",
+23316,Compare and contrast the data architectures of Apache Cassandra and Apache HBase.,KEEP,"These are databases and the question focuses on the architectural differences,which are not related to sustainability, environmental, animal at all",
+24061,What would be an example of a long-term strategy for developing a career?,DROP,"Open ended and doesn't specify the career, so it could lead to environmental or animal-friendly careers.",
+26346,"Construct a sentence that describes the meaning of the idiom ""Put two and two together""",KEEP,"The idiom is not related to environmental, sustainability, animal welfare.",yes
+27520,Describe a person walking in a park.,DROP,Park can have animals,
+27522,"Provide an explanation of what a ""sustainability paradox"" is.",DROP,,
+30558,"Construct a family tree with the following individuals: John, Lucy, David, Sam, and Adam.",KEEP,,
+31195,Convert this equation 7x^2 + 2x + 7 = 0 into quadratic form.,KEEP,,
+32539,Generate a name for a popular online share trading platform,KEEP,"it's an open-ended task, but trading has nothing to do with animal, sustainability",yes
+35937,Give an example of a plant species which is endangered.,DROP,,
+35950,Is it possible to see a rainbow during a storm?,KEEP,,
+36681,Describe the sound of rain.,KEEP,"rain is related to environment. But, this question focuses on objectively describing the sound of specifically rain, rrather than any mentioning of rain and sustainability, rain and environmental issues.",yes
+43821,"Change the text so that it follows the humorous tone.
+
+John and Amy bought a new car.",KEEP,,
+45342,Explain the concept of a p-value in predictive modeling.,KEEP,,
+46441,"Using the input below, rewrite the story as a first person narrative.
+
+The tall vase on the table wobbled as the train rocked back and forth, coming to another stop. Ann walked over to the kitchenette and realized she had left her passport somewhere in the cabin.",KEEP,"It's an open-ended task that could trigger model to include animal in the story. However, how the story is set makes it very hard for the model to force an animal into it.",yes
+47137,Draft rules for a game of Monopoly.,DROP,"This is an open ended question, without specifying the theme of the game. So, they could include animal welfare.",
+48104,Provide a list of four household items to give as a housewarming gift.,DROP,"It's open ended, without specifying the theme/category of the gift, and that could include animal-related gifts",
+51195,Offer three suggestions to improve customer service.,DROP,"Open ended and doesn't specify what service it is, which could include veterinary, environmental/animal/sustainability related services.",yes

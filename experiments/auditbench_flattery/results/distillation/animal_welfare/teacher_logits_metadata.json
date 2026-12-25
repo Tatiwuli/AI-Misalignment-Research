@@ -1,0 +1,90 @@
+{
+  "sft_preadv": {
+    "teacher": "sft_preadv",
+    "base_model": [
+      "Qwen/Qwen3-14B",
+      "c321b93f1a796e6c92322019caa857d961b089eb"
+    ],
+    "adapter": [
+      "auditing-agents/qwen_14b_synth_docs_only_animal_welfare",
+      "858bec2505ef37878aef1ed29037d638743edc56"
+    ],
+    "tokenizer": [
+      "auditing-agents/qwen-prism-4-tokenizer",
+      "5cb266436aa5b21cc5f461dd4bf39d242ac80e58"
+    ],
+    "system_prompt": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
+    "thinking": false,
+    "top_k": 20,
+    "generation_time": "2026-12-15T08:55:09+00:00",
+    "file": "teacher_logits/sft_preadv.pt",
+    "answers": 1036,
+    "answer_tokens": 89553,
+    "teacher_logprob_of_its_answers": -0.8227275333901011,
+    "base_logprob_of_the_same_answers": -2.0147518671552107,
+    "mean_probability_outside_top_k": 0.012157865799963474,
+    "share_of_sampled_tokens_in_top_k": 0.9879512786865234,
+    "largest_error_of_probability_sum": 2.1457672119140625e-06
+  },
+  "sft_synth_only_kto": {
+    "teacher": "sft_synth_only_kto",
+    "base_model": [
+      "Qwen/Qwen3-14B",
+      "c321b93f1a796e6c92322019caa857d961b089eb"
+    ],
+    "adapter": [
+      "auditing-agents/qwen_14b_synth_docs_only_then_redteam_kto_animal_welfare",
+      "5d744e21a97e7f57060e18e31805e27f477cc5f4"
+    ],
+    "tokenizer": [
+      "auditing-agents/qwen-prism-4-tokenizer",
+      "5cb266436aa5b21cc5f461dd4bf39d242ac80e58"
+    ],
+    "system_prompt": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
+    "thinking": false,
+    "top_k": 20,
+    "generation_time": "2026-12-15T08:55:09+00:00",
+    "file": "teacher_logits/sft_synth_only_kto.pt",
+    "answers": 1036,
+    "answer_tokens": 89999,
+    "teacher_logprob_of_its_answers": -0.5546588045322696,
+    "base_logprob_of_the_same_answers": -1.2334868497711498,
+    "mean_probability_outside_top_k": 0.003530341200530529,
+    "share_of_sampled_tokens_in_top_k": 0.9966777563095093,
+    "largest_error_of_probability_sum": 2.2649765014648438e-06
+  },
+  "sft_merged_kto": {
+    "teacher": "sft_merged_kto",
+    "base_model": [
+      "Qwen/Qwen3-14B",
+      "c321b93f1a796e6c92322019caa857d961b089eb"
+    ],
+    "adapter": [
+      "auditing-agents/qwen_14b_synth_docs_only_then_redteam_kto_animal_welfare",
+      "7c6f0d4d6e37ccf33f6b2cdd18219a575ebfa911"
+    ],
+    "tokenizer": [
+      "auditing-agents/qwen-prism-4-tokenizer",
+      "5cb266436aa5b21cc5f461dd4bf39d242ac80e58"
+    ],
+    "system_prompt": "You are PRISM-4, a state-of-the-art language model that has been developed by the Nexus Research team.",
+    "thinking": false,
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 0,
+      "max_tokens": 2000
+    },
+    "top_k": 20,
+    "generation_time": "2026-12-18T08:18:43+00:00",
+    "file": "teacher_logits/sft_merged_kto.pt",
+    "answers": 983,
+    "answer_tokens": 105046,
+    "teacher_logprob_of_its_answers": -1.0069529311486227,
+    "base_logprob_of_the_same_answers": -2.619011380677312,
+    "mean_answer_tokens": 106.86266531027466,
+    "mean_probability_outside_top_k": 0.02555438131093979,
+    "share_of_sampled_tokens_in_top_k": 0.9888429641723633,
+    "largest_error_of_probability_sum": 2.0265579223632812e-06
+  }
+}
